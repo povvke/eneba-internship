@@ -14,7 +14,7 @@ export default function HomePage() {
       <div className="home-blocks">
         {/* PLACEHOLDER: the store page ignores ?order= until sorting is built.
             Values match the store's sort dropdown. */}
-        <ProductSection title="Top products" section="featured" />
+        <ProductSection title="Top games" section="featured" />
         <ProductSection title="Deals" section="deals" showAllHref="/store?order=price_asc" />
         <ProductSection title="Bestsellers" section="bestsellers" showAllHref="/store?order=most_popular" />
         <ProductSection title="Latest releases" section="latest" showAllHref="/store?order=date_desc" />

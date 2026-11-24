@@ -482,7 +482,12 @@ img {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(31, 10, 77, 0.85) 0%, rgba(31, 10, 77, 0.35) 55%, transparent 100%);
+  background: linear-gradient(
+    90deg,
+    rgba(31, 10, 77, 0.85) 0%,
+    rgba(31, 10, 77, 0.35) 55%,
+    transparent 100%
+  );
   pointer-events: none;
 }
 .hero--loading .hero__slide {
@@ -490,8 +495,12 @@ img {
   animation: hero-pulse 1.2s ease-in-out infinite alternate;
 }
 @keyframes hero-pulse {
-  from { background-color: var(--c-bg-deep); }
-  to { background-color: var(--c-bg-dark); }
+  from {
+    background-color: var(--c-bg-deep);
+  }
+  to {
+    background-color: var(--c-bg-dark);
+  }
 }
 .hero__slide--active {
   flex: 0 0 60%;
@@ -683,10 +692,10 @@ img {
   justify-content: center;
   align-items: center;
   min-width: 194px;
-  min-height: 44px;
+  min-height: 34px;
   width: fit-content;
   margin: 20px auto 0;
-  padding: 0 24px;
+  padding: 0 30px;
   border: 1px solid #fff;
   background: transparent;
   color: #fff;
@@ -747,7 +756,9 @@ img {
 }
 
 /* ---------- Product card ---------- */
-.rail__track--loading { overflow: hidden; }
+.rail__track--loading {
+  overflow: hidden;
+}
 .card--skeleton {
   aspect-ratio: 190 / 420;
   animation: hero-pulse 1.2s ease-in-out infinite alternate;
@@ -1452,7 +1463,7 @@ img {
 
 /* ---------- Footer ---------- */
 .footer {
-  background: var(--c-bg-deep);
+  background: #150933;
   margin-top: 60px;
   padding: 50px 0 30px;
   font-size: 1.4rem;
