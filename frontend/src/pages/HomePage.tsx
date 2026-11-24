@@ -12,7 +12,7 @@ const categories: [CategoryIconName, string][] = [
 
 export default function HomePage() {
   return (
-    <main className="container page">
+    <main className="container main_page">
       <HeroBanners />
 
       <nav className="cat-row">

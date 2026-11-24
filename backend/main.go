@@ -86,6 +86,49 @@ func main() {
 		})
 	})
 
+	// Active homepage banners. Title comes from the linked product when the
+	// link points at /product/{id}; it is null otherwise.
+	mux.HandleFunc("GET /api/banners", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+		defer cancel()
+
+		rows, err := pool.Query(ctx, `
+			SELECT b.id, b.link, b.image, p.name
+			FROM banner b
+			LEFT JOIN product p ON b.link = '/product/' || p.id
+			WHERE b.active
+			ORDER BY b.id`)
+		if err != nil {
+			log.Printf("banners query: %v", err)
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "database unavailable"})
+			return
+		}
+		defer rows.Close()
+
+		type banner struct {
+			ID    int64   `json:"id"`
+			Link  string  `json:"link"`
+			Image string  `json:"image"`
+			Title *string `json:"title"`
+		}
+		banners := []banner{}
+		for rows.Next() {
+			var b banner
+			if err := rows.Scan(&b.ID, &b.Link, &b.Image, &b.Title); err != nil {
+				log.Printf("banners scan: %v", err)
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+				return
+			}
+			banners = append(banners, b)
+		}
+		if err := rows.Err(); err != nil {
+			log.Printf("banners rows: %v", err)
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "database unavailable"})
+			return
+		}
+		writeJSON(w, http.StatusOK, banners)
+	})
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8081"

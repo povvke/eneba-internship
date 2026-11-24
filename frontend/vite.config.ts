@@ -6,8 +6,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      // Forward /api/* to the Go backend during development
-      '/api': 'http://localhost:8081',
+      // Forward /api/* to the Go backend during development.
+      // Set API_PORT if the backend runs on a different PORT.
+      '/api': `http://localhost:${process.env.API_PORT ?? '8081'}`,
     },
   },
 })
