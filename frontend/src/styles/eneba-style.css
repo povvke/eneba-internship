@@ -127,6 +127,39 @@ img {
 
 .main_page {
   padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* ---------- Homepage blocks: full-width bands, alternating colours ----------
+   Same idea as the reference site: odd blocks darker, even blocks lighter. */
+.home-blocks {
+  margin-top: 30px;
+}
+.home-blocks > section {
+  position: relative;
+  isolation: isolate; /* keeps the band behind this section's content */
+  margin-top: 0;
+  padding: 40px 0 50px;
+}
+.home-blocks > section::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  z-index: -1;
+}
+.home-blocks > section:nth-child(odd)::before {
+  background: #321577;
+}
+.home-blocks > section:nth-child(even)::before {
+  background: #481eab;
+}
+/* The last band runs straight into the footer on the homepage */
+.main_page + .footer {
+  margin-top: 0;
 }
 
 /* ---------- Buttons ---------- */
@@ -535,6 +568,11 @@ img {
   max-width: 14ch;
 }
 
+/* Reserve the category row's height while it loads */
+.cat-row--loading {
+  min-height: 128px;
+}
+
 /* ---------- Category row (transparent white line icons, no bubble bg) ---------- */
 .cat-row {
   display: flex;
@@ -663,7 +701,57 @@ img {
   border-color: var(--c-yellow);
 }
 
+/* ---------- Genre tiles ---------- */
+.genre-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 20px;
+}
+.genre-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  height: 140px;
+  padding: 20px 8px 15px;
+  background: var(--c-bg-raised);
+  box-shadow: 0 7px 15px 0 rgba(0, 0, 0, 0.2);
+  font-weight: 800;
+  font-size: 1.3rem;
+  line-height: 1.15;
+  text-align: center;
+  transition: background 150ms ease-in-out;
+}
+.genre-tile:hover,
+.genre-tile:focus-visible {
+  background: var(--c-bg-dark);
+}
+.genre-tile__icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  color: rgba(255, 255, 255, 0.85);
+}
+.genre-tile__name {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+.genre-tile__count {
+  font-weight: 600;
+  font-size: 1.2rem;
+  color: var(--c-text-muted);
+}
+.genre-tile--skeleton {
+  animation: hero-pulse 1.2s ease-in-out infinite alternate;
+}
+
 /* ---------- Product card ---------- */
+.rail__track--loading { overflow: hidden; }
+.card--skeleton {
+  aspect-ratio: 190 / 420;
+  animation: hero-pulse 1.2s ease-in-out infinite alternate;
+}
 .card {
   position: relative;
   display: flex;
@@ -693,6 +781,13 @@ img {
   font-weight: 800;
   font-size: 1.4rem;
   color: rgba(255, 255, 255, 0.35);
+}
+.card__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .card__platform {
   position: absolute;
@@ -1431,7 +1526,15 @@ img {
 }
 
 /* ---------- Responsive ---------- */
+@media (max-width: 1240px) {
+  .genre-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
 @media (max-width: 1100px) {
+  .genre-grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
   .footer__cols {
     grid-template-columns: repeat(3, 1fr);
   }
@@ -1444,6 +1547,10 @@ img {
   }
 }
 @media (max-width: 860px) {
+  .genre-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+  }
   .store {
     grid-template-columns: 1fr;
   }
@@ -1469,6 +1576,9 @@ img {
   }
 }
 @media (max-width: 600px) {
+  .genre-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
   .pdp__hero {
     grid-template-columns: 1fr;
   }

@@ -7,8 +7,12 @@ export default function ProductCard({ product }: { product: Product }) {
   return (
     <Link to={`/product/${product.id}`} className="card">
       <div className="card__media">
-        {/* PLACEHOLDER: product cover image */}
-        <div className={`card__art art-${product.art}`}>COVER</div>
+        {product.cover ? (
+          <img className="card__img" src={product.cover} alt="" loading="lazy" />
+        ) : (
+          // PLACEHOLDER: gradient stands in when a product has no cover image
+          <div className={`card__art art-${product.art}`}>COVER</div>
+        )}
         {product.cashback && <span className="card__cashback">CASHBACK</span>}
         {/* PLACEHOLDER: wishlist toggle (not implemented) */}
         <button className="card__wish" type="button" aria-label="Add to wishlist" onClick={(e) => e.preventDefault()}>

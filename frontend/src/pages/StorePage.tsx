@@ -73,12 +73,12 @@ export default function StorePage() {
           <div className="results__bar">
             <span className="results__count">Results found:<strong>10000+</strong></span>
             {/* PLACEHOLDER: sort dropdown — no sorting logic */}
-            <select className="select" defaultValue="popular" aria-label="Sort by">
-              <option value="popular">Popularity: Most popular</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="newest">Date: Newest First</option>
-              <option value="az">Alphabet: A-Z</option>
+            <select className="select" defaultValue="most_popular" aria-label="Sort by">
+              <option value="most_popular">Popularity: Most popular</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="date_desc">Date: Newest First</option>
+              <option value="name_asc">Alphabet: A-Z</option>
             </select>
           </div>
 

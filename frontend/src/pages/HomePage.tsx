@@ -1,32 +1,25 @@
-import { Link } from 'react-router-dom'
-import CategoryIcon, { type CategoryIconName } from '../components/CategoryIcon'
+import CategoryRow from '../components/CategoryRow'
+import GenreSection from '../components/GenreSection'
 import HeroBanners from '../components/HeroBanners'
-import ProductRail from '../components/ProductRail'
-import { products } from '../data/products'
-
-const categories: [CategoryIconName, string][] = [
-  ['games', 'Games'], ['ecard', 'Gaming eCards'], ['gift', 'eGift Cards'], ['money', 'E-money'],
-  ['pc', 'PC'], ['console', 'Console'], ['mobile', 'Mobile games'], ['music', 'Music'],
-  ['streaming', 'Streaming'], ['dlc', 'DLCs'], ['preorder', 'Pre-orders'], ['cheap', 'Cheap games'],
-]
+import ProductSection from '../components/ProductSection'
 
 export default function HomePage() {
   return (
     <main className="container main_page">
       <HeroBanners />
 
-      <nav className="cat-row">
-        {categories.map(([icon, label]) => (
-          <Link key={label} to="/store" className="cat-row__item">
-            <CategoryIcon name={icon} />
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <CategoryRow />
 
-      <ProductRail title="Top games" items={products.slice(0, 8)} showAllHref="/store" />
-      <ProductRail title="Best selling gift cards" items={products.slice(4, 12)} showAllHref="/store" />
-      <ProductRail title="Upcoming games" items={[...products].reverse().slice(0, 8)} showAllHref="/store" />
+      {/* Each direct child <section> gets a full-width band; colours alternate. */}
+      <div className="home-blocks">
+        {/* PLACEHOLDER: the store page ignores ?order= until sorting is built.
+            Values match the store's sort dropdown. */}
+        <ProductSection title="Top products" section="featured" />
+        <ProductSection title="Deals" section="deals" showAllHref="/store?order=price_asc" />
+        <ProductSection title="Bestsellers" section="bestsellers" showAllHref="/store?order=most_popular" />
+        <ProductSection title="Latest releases" section="latest" showAllHref="/store?order=date_desc" />
+        <GenreSection />
+      </div>
     </main>
   )
 }

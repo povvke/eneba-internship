@@ -9,11 +9,23 @@ BEGIN;
 -- ───────── Lookups ─────────
 INSERT INTO system (name) VALUES ('Windows'), ('macOS'), ('Linux');
 
-INSERT INTO category (name, icon) VALUES
-  ('Games', 'gamepad'),
-  ('Gift Cards', 'gift'),
-  ('Software', 'software'),
-  ('Subscriptions', 'subscription');
+-- Homepage category row, in display order. 'Games' must keep that name: fetch_rawg.py joins on it.
+-- icon = key of an icon in frontend/src/components/CategoryIcon.tsx
+INSERT INTO category (name, icon, sort_order) VALUES
+  ('Games',         'games',        1),
+  ('Gaming eCards', 'ecard',        2),
+  ('eGift Cards',   'gift',         3),
+  ('E-money',       'money',        4),
+  ('PC',            'pc',           5),
+  ('Console',       'console',      6),
+  ('Mobile games',  'mobile',       7),
+  ('Music',         'music',        8),
+  ('Streaming',     'streaming',    9),
+  ('DLCs',          'dlc',         10),
+  ('Pre-orders',    'preorder',    11),
+  ('Cheap games',   'cheap',       12),
+  ('Software',      'software',    13),
+  ('Subscriptions', 'subscription', 14);
 
 -- Names must match RAWG's genre names exactly, fetch_rawg.py joins on them.
 INSERT INTO genre (name, icon) VALUES

@@ -18,9 +18,10 @@ CREATE TABLE genre (
 );
 
 CREATE TABLE category (
-  id   bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  name text NOT NULL UNIQUE,
-  icon text
+  id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name       text NOT NULL UNIQUE,
+  icon       text,
+  sort_order integer NOT NULL DEFAULT 0   -- homepage display order
 );
 
 CREATE TABLE guide (

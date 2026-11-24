@@ -16,14 +16,19 @@ const paths: Record<string, ReactNode> = {
   dlc: <><path d="M24 6l16 9v18l-16 9-16-9V15z" /><path d="M8 15l16 9 16-9M24 24v18" /></>,
   preorder: <><circle cx="24" cy="24" r="17" /><path d="M24 14v10l7 5" /></>,
   cheap: <><path d="M8 24L24 8h16v16L24 40z" /><circle cx="33" cy="15" r="2.5" /></>,
+  software: <><rect x="6" y="9" width="36" height="30" rx="2" /><path d="M6 16h36M17 24l-5 4 5 4M31 24l5 4-5 4M26 22l-4 12" /></>,
+  subscription: <><path d="M38 20a15 15 0 0 0-27-5M10 28a15 15 0 0 0 27 5" /><path d="M11 8v7h7M37 40v-7h-7" /></>,
 }
+
+// Used when the database has an icon key this file doesn't know.
+const fallback = <><rect x="9" y="9" width="12" height="12" rx="2" /><rect x="27" y="9" width="12" height="12" rx="2" /><rect x="9" y="27" width="12" height="12" rx="2" /><rect x="27" y="27" width="12" height="12" rx="2" /></>
 
 export type CategoryIconName = keyof typeof paths
 
-export default function CategoryIcon({ name }: { name: CategoryIconName }) {
+export default function CategoryIcon({ name }: { name: string | null }) {
   return (
     <svg className="cat-row__icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {paths[name]}
+      {(name && paths[name]) || fallback}
     </svg>
   )
 }

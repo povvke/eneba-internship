@@ -10,6 +10,8 @@ export type Product = {
   price: number
   cashback?: number
   art: 1 | 2 | 3 | 4 | 5 | 6
+  /** Real cover image URL; when missing the card shows the gradient placeholder. */
+  cover?: string | null
 }
 
 export const products: Product[] = [
