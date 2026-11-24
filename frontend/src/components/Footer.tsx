@@ -10,12 +10,19 @@ const cols: [string, string[]][] = [
 
 export default function Footer() {
   const [api, setApi] = useState('connecting…')
+  const [db, setDb] = useState('connecting…')
 
   useEffect(() => {
     fetch('/api/hello')
       .then((r) => r.json() as Promise<{ message: string }>)
       .then((d) => setApi(d.message))
       .catch(() => setApi('offline'))
+
+    // Round-trip through the Go backend to Neon Postgres.
+    fetch('/api/db')
+      .then((r) => r.json() as Promise<{ status: string; database?: string }>)
+      .then((d) => setDb(d.status === 'ok' ? `connected (${d.database})` : 'error'))
+      .catch(() => setDb('offline'))
   }, [])
 
   return (
@@ -43,7 +50,7 @@ export default function Footer() {
 
         <div className="footer__bottom">
           <span>© 2026 Vexora. Demo storefront — not a real shop.</span>
-          <span className="api-status">API: {api}</span>
+          <span className="api-status">API: {api} · DB: {db}</span>
         </div>
       </div>
     </footer>

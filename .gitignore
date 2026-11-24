@@ -12,3 +12,11 @@ devenv.local.yaml
 
 # pre-commit
 .pre-commit-config.yaml
+
+# Claude Code personal settings
+.claude/settings.local.json
+.neon
+.env.local
+
+# Python
+__pycache__/
