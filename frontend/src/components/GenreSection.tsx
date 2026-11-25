@@ -47,10 +47,10 @@ export default function GenreSection() {
           ? Array.from({ length: INITIAL }, (_, i) => <div key={i} className="genre-tile genre-tile--skeleton" />)
           : visible.map((g) => (
             // PLACEHOLDER: the store page ignores ?genre= until filtering is built.
-            <Link key={g.id} to={`/store?genre=${g.id}`} className="genre-tile">
+            <Link key={g.id} to={`/store?genre=${g.id}`} className="genre-tile" aria-label={g.name}>
+              <span className="genre-tile__count">{g.productCount}</span>
               <GenreIcon name={g.icon} />
               <span className="genre-tile__name">{g.name}</span>
-              <span className="genre-tile__count">{g.productCount.toLocaleString()}</span>
             </Link>
           ))}
       </div>

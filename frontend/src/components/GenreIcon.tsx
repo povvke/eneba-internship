@@ -29,7 +29,7 @@ const fallback = <><circle cx="24" cy="24" r="17" /><path d="M24 16v10M24 31v1" 
 
 export default function GenreIcon({ name }: { name: string | null }) {
   return (
-    <svg className="genre-tile__icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg className="genre-tile__icon" width="60" height="60" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {(name && paths[name]) || fallback}
     </svg>
   )
