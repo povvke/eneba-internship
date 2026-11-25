@@ -12,9 +12,7 @@ type Props = {
 export default function CategoryDrawer({ open, onClose }: Props) {
   // Load categories the first time the drawer opens, then keep them.
   const [wanted, setWanted] = useState(false)
-  useEffect(() => {
-    if (open) setWanted(true)
-  }, [open])
+  if (open && !wanted) setWanted(true)
   const categories = useCategories(wanted)
   const closeRef = useRef<HTMLButtonElement>(null)
 

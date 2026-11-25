@@ -49,16 +49,20 @@ export default function Tooltip({ content, children, label, className, maxWidth 
     })
   }, [])
 
+  const close = useCallback(() => {
+    setOpen(false)
+    setPos(null) // re-measure next time it opens
+  }, [])
+
   // Measure once the bubble is in the DOM (it renders hidden until placed).
   useLayoutEffect(() => {
     if (open) place()
-    else setPos(null)
   }, [open, place])
 
   // Follow the trigger while open (page scroll, rail scroll, resize); close on Escape.
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
     window.addEventListener('scroll', place, true)
     window.addEventListener('resize', place)
     window.addEventListener('keydown', onKey)
@@ -67,7 +71,7 @@ export default function Tooltip({ content, children, label, className, maxWidth 
       window.removeEventListener('resize', place)
       window.removeEventListener('keydown', onKey)
     }
-  }, [open, place])
+  }, [open, place, close])
 
   return (
     <>
@@ -78,9 +82,9 @@ export default function Tooltip({ content, children, label, className, maxWidth 
         aria-label={label}
         aria-describedby={open ? tipId : undefined}
         onMouseEnter={() => setOpen(true)}
-        onMouseLeave={() => setOpen(false)}
+        onMouseLeave={close}
         onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        onBlur={close}
         onClick={(e) => {
           // Triggers can sit inside links (product cards); don't navigate.
           e.preventDefault()

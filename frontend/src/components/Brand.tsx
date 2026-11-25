@@ -5,7 +5,7 @@ export default function Brand() {
   return (
     <Link to="/" className="brand">
       <span className="brand__mark" aria-hidden />
-      Vexora
+      <span className="brand__name">Vexora</span>
     </Link>
   )
 }
