@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Brand } from '../components/Header'
+import Brand from '../components/Brand'
 import { euro, products } from '../data/products'
 
 // PLACEHOLDER: hard-coded cart contents — replace with real cart state.

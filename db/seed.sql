@@ -107,6 +107,11 @@ FROM (
   WHERE random() < 0.2 OR s.id = (p.id % 20) + 1
 ) x;
 
+-- ───────── Cashback: random €0.50–€3.00, capped at 25% of the offer's price ─────────
+UPDATE product_offer
+SET cashback_cents = least(50 + floor(random() * 251)::int,
+                           (coalesce(sale_price_cents, price_cents) * 0.25)::int);
+
 -- ───────── License keys: 15 per offer ─────────
 INSERT INTO license_key (offer_id, key_value)
 SELECT o.id,

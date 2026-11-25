@@ -82,6 +82,7 @@ CREATE TABLE product_offer (
   seller_id        bigint NOT NULL REFERENCES seller(id),
   price_cents      integer NOT NULL CHECK (price_cents > 0),
   sale_price_cents integer CHECK (sale_price_cents > 0 AND sale_price_cents < price_cents),
+  cashback_cents   integer NOT NULL DEFAULT 0 CHECK (cashback_cents >= 0),  -- display only for now
   UNIQUE (product_id, seller_id)
 );
 CREATE INDEX offer_product ON product_offer (product_id);

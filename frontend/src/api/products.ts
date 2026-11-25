@@ -11,6 +11,9 @@ type ApiProduct = {
   cover: string | null
   priceCents: number
   oldPriceCents: number | null
+  /** One of these is set when there is cashback: an amount (>= €1) or a percentage. */
+  cashbackCents: number | null
+  cashbackPercent: number | null
 }
 
 const toProduct = (p: ApiProduct): Product => ({
@@ -20,6 +23,8 @@ const toProduct = (p: ApiProduct): Product => ({
   region: p.region,
   price: p.priceCents / 100,
   oldPrice: p.oldPriceCents != null ? p.oldPriceCents / 100 : undefined,
+  cashback: p.cashbackCents != null ? p.cashbackCents / 100 : undefined,
+  cashbackPercent: p.cashbackPercent ?? undefined,
   cover: p.cover,
   art: ((p.id % 6) + 1) as Product['art'],
 })

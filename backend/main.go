@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"strconv"
@@ -42,6 +43,23 @@ func newDBPool(ctx context.Context) (*pgxpool.Pool, error) {
 	cfg.MaxConns = 5
 	cfg.MaxConnIdleTime = 5 * time.Minute // let Neon scale to zero when idle
 	return pgxpool.NewWithConfig(ctx, cfg)
+}
+
+// cashbackDisplay returns the cashback as an amount in cents when it is at
+// least €1, otherwise as a whole percentage of priceCents (at least 1%).
+// Returns (nil, nil) when there is no cashback.
+func cashbackDisplay(cashbackCents, priceCents int) (*int, *int) {
+	if cashbackCents <= 0 || priceCents <= 0 {
+		return nil, nil
+	}
+	if cashbackCents >= 100 {
+		return &cashbackCents, nil
+	}
+	pct := int(math.Round(float64(cashbackCents) * 100 / float64(priceCents)))
+	if pct < 1 {
+		pct = 1
+	}
+	return nil, &pct
 }
 
 func main() {
@@ -203,11 +221,12 @@ func main() {
 		rows, err := pool.Query(ctx, `
 			SELECT p.id, p.name, pl.name, p.region, p.cover,
 			       coalesce(o.sale_price_cents, o.price_cents) AS price_cents,
-			       CASE WHEN o.sale_price_cents IS NOT NULL THEN o.price_cents END AS old_price_cents
+			       CASE WHEN o.sale_price_cents IS NOT NULL THEN o.price_cents END AS old_price_cents,
+			       o.cashback_cents
 			FROM product p
 			JOIN platform pl ON pl.id = p.platform_id
 			JOIN LATERAL (
-				SELECT price_cents, sale_price_cents
+				SELECT price_cents, sale_price_cents, cashback_cents
 				FROM product_offer
 				WHERE product_id = p.id
 				ORDER BY coalesce(sale_price_cents, price_cents), id
@@ -231,15 +250,21 @@ func main() {
 			Cover         *string `json:"cover"`
 			PriceCents    int     `json:"priceCents"`
 			OldPriceCents *int    `json:"oldPriceCents"`
+			// Cashback is either an amount (>= €1) or a percentage of the
+			// price (under €1); the other field is null. Both null = none.
+			CashbackCents   *int `json:"cashbackCents"`
+			CashbackPercent *int `json:"cashbackPercent"`
 		}
 		products := []product{}
 		for rows.Next() {
 			var p product
-			if err := rows.Scan(&p.ID, &p.Name, &p.Platform, &p.Region, &p.Cover, &p.PriceCents, &p.OldPriceCents); err != nil {
+			var cashback int
+			if err := rows.Scan(&p.ID, &p.Name, &p.Platform, &p.Region, &p.Cover, &p.PriceCents, &p.OldPriceCents, &cashback); err != nil {
 				log.Printf("products scan: %v", err)
 				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
 				return
 			}
+			p.CashbackCents, p.CashbackPercent = cashbackDisplay(cashback, p.PriceCents)
 			products = append(products, p)
 		}
 		if err := rows.Err(); err != nil {

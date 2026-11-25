@@ -8,7 +8,10 @@ export type Product = {
   region: string
   oldPrice?: number
   price: number
+  /** Cashback in euros (shown as an amount). */
   cashback?: number
+  /** Cashback as a % of the price; the API sends this instead of an amount when it's under €1. */
+  cashbackPercent?: number
   art: 1 | 2 | 3 | 4 | 5 | 6
   /** Real cover image URL; when missing the card shows the gradient placeholder. */
   cover?: string | null

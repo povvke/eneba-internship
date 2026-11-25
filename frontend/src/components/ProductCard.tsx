@@ -1,8 +1,17 @@
 import { Link } from 'react-router-dom'
 import { type Product, discount, euro } from '../data/products'
+import BookmarkIcon from './BookmarkIcon'
+import CashbackIcon from './CashbackIcon'
+import PriceInfo from './PriceInfo'
 
 export default function ProductCard({ product }: { product: Product }) {
   const off = discount(product)
+  // PLACEHOLDER: cashback is display only; nothing pays it out yet.
+  const cashback = product.cashback
+    ? euro(product.cashback)
+    : product.cashbackPercent
+      ? `${product.cashbackPercent}%`
+      : null
 
   return (
     <Link to={`/product/${product.id}`} className="card">
@@ -13,10 +22,20 @@ export default function ProductCard({ product }: { product: Product }) {
           // PLACEHOLDER: gradient stands in when a product has no cover image
           <div className={`card__art art-${product.art}`}>COVER</div>
         )}
-        {product.cashback && <span className="card__cashback">CASHBACK</span>}
-        {/* PLACEHOLDER: wishlist toggle (not implemented) */}
-        <button className="card__wish" type="button" aria-label="Add to wishlist" onClick={(e) => e.preventDefault()}>
-          ♡
+        {cashback && (
+          <span className="card__cashback">
+            <CashbackIcon />
+            Cashback
+          </span>
+        )}
+        {/* PLACEHOLDER: wishlist toggle (not implemented); pass saved to BookmarkIcon once it is */}
+        <button
+          className="card__wish"
+          type="button"
+          aria-label={`Add to wishlist - ${product.title}`}
+          onClick={(e) => e.preventDefault()}
+        >
+          <BookmarkIcon />
         </button>
         <div className="card__platform">{product.platform}</div>
       </div>
@@ -25,14 +44,24 @@ export default function ProductCard({ product }: { product: Product }) {
         <h3 className="card__title">{product.title}</h3>
         <span className="card__region">{product.region}</span>
         <div className="card__prices">
-          {product.oldPrice && (
-            <div className="price-from">
-              From <span className="price-old">{euro(product.oldPrice)}</span>
-              <span className="price-off">-{off}%</span>
+          <div className="price-from">
+            From
+            {product.oldPrice && (
+              <>
+                <span className="price-old">{euro(product.oldPrice)}</span>
+                <span className="price-off">-{off}%</span>
+              </>
+            )}
+          </div>
+          <div className="card__price-row">
+            <span className="price">{euro(product.price)}</span>
+            <PriceInfo onSale={product.oldPrice != null} />
+          </div>
+          {cashback && (
+            <div className="cashback">
+              Cashback: <span className="cashback__value">{cashback}</span>
             </div>
           )}
-          <div className="price">{euro(product.price)}</div>
-          {product.cashback && <div className="cashback">Cashback: {euro(product.cashback)}</div>}
         </div>
       </div>
     </Link>

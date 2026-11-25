@@ -60,9 +60,10 @@ export default function HeroBanners() {
           <div
             key={b.id}
             className={`hero__slide${isActive ? ' hero__slide--active' : ''}`}
-            style={{ backgroundImage: `url(${JSON.stringify(b.image)})` }}
             onClick={() => setActive(i)}
           >
+            {/* Fixed-size image layer: widening the slide reveals it instead of rescaling it */}
+            <span className="hero__bg" style={{ backgroundImage: `url(${JSON.stringify(b.image)})` }} aria-hidden />
             <div className="hero__content" aria-hidden={!isActive}>
               <span className="hero__kicker">Featured</span>
               <h2 className="hero__title">{title}</h2>

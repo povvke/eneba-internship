@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import GenreIcon from './GenreIcon'
+import SectionTitle from './SectionTitle'
 
 type Genre = {
   id: number
@@ -39,9 +40,7 @@ export default function GenreSection() {
 
   return (
     <section className="section" aria-busy={genres === null}>
-      <div className="section__head">
-        <h2 className="section__title">Genres</h2>
-      </div>
+      <SectionTitle title="Genres" info="Browse games by genre. The number shows how many products are in each genre." />
 
       <div className="genre-grid">
         {genres === null
