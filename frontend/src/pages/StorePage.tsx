@@ -1,105 +1,204 @@
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { RELEVANCE, SORT_OPTIONS, fetchStore, type FacetOption, type StoreResponse } from '../api/store'
 import ProductCard from '../components/ProductCard'
-import { products } from '../data/products'
+import FilterGroup, { Group } from '../components/store/FilterGroup'
+import Pagination from '../components/store/Pagination'
+import SortMenu from '../components/store/SortMenu'
 
-// PLACEHOLDER: static filter options — selecting them does nothing yet.
-const filterGroups: { title: string; options: [string, number][]; searchable?: boolean }[] = [
-  { title: 'Type', options: [['Game', 68213], ['DLC', 24196], ['eGift Cards', 1912], ['Game points', 1507], ['Subscription', 259]] },
-  { title: 'Operating system', options: [['Windows', 28090], ['Mac', 6999], ['Linux', 4617]] },
-  { title: 'Platforms', searchable: true, options: [['PC Launcher', 46961], ['Console', 11432], ['PC Gift', 1621], ['Mobile', 874]] },
-  { title: 'Genres', searchable: true, options: [['Single Player', 37212], ['Action', 22221], ['Adventure', 20428], ['Indie', 17935], ['RPG', 8988]] },
-  { title: 'Regions', searchable: true, options: [['Global', 46478], ['Europe', 20656], ['North America', 11856], ['Asia', 357]] },
-]
+const FILTER_KEYS = ['search', 'category', 'platform', 'genre', 'os', 'region', 'price_min', 'price_max']
+const byId = (o: FacetOption) => String(o.id)
+const byName = (o: FacetOption) => o.name
+
+/** Debounced text input bound to one URL parameter (typing doesn't spam history or the API). */
+function useUrlText(params: URLSearchParams, key: string, delay: number, apply: (key: string, value: string) => void) {
+  const fromUrl = params.get(key) ?? ''
+  const [text, setText] = useState(fromUrl)
+  // Follow the URL when it changes elsewhere (header search, "Clear all", back button).
+  const [lastUrl, setLastUrl] = useState(fromUrl)
+  if (fromUrl !== lastUrl) {
+    setLastUrl(fromUrl)
+    setText(fromUrl)
+  }
+  useEffect(() => {
+    if (text.trim() === fromUrl) return
+    const t = setTimeout(() => apply(key, text.trim()), delay)
+    return () => clearTimeout(t)
+  }, [text, fromUrl, key, delay, apply])
+  return [text, setText] as const
+}
 
 export default function StorePage() {
+  const [params, setParams] = useSearchParams()
+  const qs = params.toString()
+  const [result, setResult] = useState<{ qs: string; data?: StoreResponse; error?: string } | null>(null)
+  const topRef = useRef<HTMLDivElement>(null)
+
+  const list = (key: string) => params.getAll(key).flatMap((v) => v.split(',')).filter(Boolean)
+
+  // Change URL params; filters and sorting go back to page 1.
+  const update = (mutate: (p: URLSearchParams) => void, { keepPage = false, replace = false } = {}) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        mutate(next)
+        if (!keepPage) next.delete('page')
+        return next
+      },
+      { replace },
+    )
+
+  const toggle = (key: string, value: string) =>
+    update((p) => {
+      const current = p.getAll(key).flatMap((v) => v.split(',')).filter(Boolean)
+      const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value]
+      p.delete(key)
+      if (next.length) p.set(key, next.join(','))
+    })
+
+  // Text inputs write their param without adding history entries.
+  const setText = useCallback(
+    (key: string, value: string) =>
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          if (value) next.set(key, value)
+          else next.delete(key)
+          next.delete('page')
+          return next
+        },
+        { replace: true },
+      ),
+    [setParams],
+  )
+
+  const [search, setSearch] = useUrlText(params, 'search', 300, setText)
+  const [priceMin, setPriceMin] = useUrlText(params, 'price_min', 600, setText)
+  const [priceMax, setPriceMax] = useUrlText(params, 'price_max', 600, setText)
+
+  // Fetch whenever the URL query changes; keep showing the previous page meanwhile.
+  useEffect(() => {
+    const ctrl = new AbortController()
+    fetchStore(qs, ctrl.signal)
+      .then((data) => setResult({ qs, data }))
+      .catch((err: unknown) => {
+        if (ctrl.signal.aborted) return
+        console.error('Store request failed', err)
+        setResult({ qs, error: err instanceof Error ? err.message : 'Request failed' })
+      })
+    return () => ctrl.abort()
+  }, [qs])
+
+  const data = result?.data
+  const loading = result?.qs !== qs
+  const searching = (params.get('search') ?? '').trim().length >= 2
+  const sortOptions = searching ? [RELEVANCE, ...SORT_OPTIONS] : SORT_OPTIONS
+  const order = data?.order ?? params.get('order') ?? (searching ? 'relevance' : 'most_popular')
+  const anyFilter = FILTER_KEYS.some((k) => params.has(k))
+  const page = data?.page ?? 1
+
+  const goToPage = (p: number) => {
+    update((n) => (p > 1 ? n.set('page', String(p)) : n.delete('page')), { keepPage: true })
+    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
-    <main className="container page">
-      <ul className="crumbs">
-        <li><Link to="/">Home</Link></li>
-        <li><Link to="/store">Store</Link></li>
-        <li>Games</li>
-      </ul>
-      <h1 className="page-title">Buy the best video game keys at the best price!</h1>
+    <main className="container store-page">
+      <div ref={topRef} className="store-page__top">
+        <h1 className="store-page__title">
+          {searching ? `Results for “${params.get('search')}”` : 'Games, Gift Cards, Top-Ups & More | Best Deals'}
+        </h1>
+      </div>
 
-      <div className="store">
-        {/* PLACEHOLDER: filter sidebar — UI only, no filtering logic */}
-        <aside>
-          <form className="filters" onSubmit={(e) => e.preventDefault()}>
-            <div className="filters__top">
-              Sort and filter
-              <button type="button" className="link">Clear all</button>
+      <div className="store-layout">
+        <aside className="store-filters" aria-label="Filters">
+          <Group title="Search">
+            <div className="sf-find sf-find--main">
+              <input
+                className="sf-input"
+                type="search"
+                placeholder="Product name"
+                aria-label="Search products by name"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                <circle cx="10.5" cy="10.5" r="7" />
+                <path d="m16 16 5 5" strokeLinecap="round" />
+              </svg>
             </div>
+          </Group>
 
-            <div className="filter">
-              <button type="button" className="filter__head">Price range (EUR) <span /> <span>▾</span></button>
-              <div className="filter__body">
-                {/* PLACEHOLDER: price range inputs */}
-                <div className="filter__range">
-                  <input className="input" type="text" inputMode="decimal" placeholder="From" />
-                  <span className="muted">–</span>
-                  <input className="input" type="text" inputMode="decimal" placeholder="To" />
-                </div>
-              </div>
+          <Group title="Price range (EUR)">
+            <div className="sf-range">
+              <input
+                className="sf-input"
+                inputMode="decimal"
+                aria-label="Price range - Minimum value"
+                value={priceMin}
+                onChange={(e) => setPriceMin(e.target.value.replace(/[^\d.,]/g, ''))}
+              />
+              <strong>-</strong>
+              <input
+                className="sf-input"
+                inputMode="decimal"
+                aria-label="Price range - Maximum value"
+                value={priceMax}
+                onChange={(e) => setPriceMax(e.target.value.replace(/[^\d.,]/g, ''))}
+              />
             </div>
+          </Group>
 
-            {filterGroups.map((g) => (
-              <div className="filter" key={g.title}>
-                <button type="button" className="filter__head">
-                  {g.title}
-                  {g.title === 'Type' ? <span className="filter__badge">1</span> : <span />}
-                  <span>▾</span>
-                </button>
-                <div className="filter__body">
-                  {/* PLACEHOLDER: in-filter search input */}
-                  {g.searchable && <input className="input" type="text" placeholder={`Search ${g.title.toLowerCase()}`} />}
-                  {g.options.map(([label, count], i) => (
-                    <label className="check" key={label}>
-                      <input type="checkbox" defaultChecked={g.title === 'Type' && i === 0} />
-                      {label}
-                      <span className="check__count">{count.toLocaleString()}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            ))}
-
-            <div className="filters__cta">
-              <button type="submit" className="btn btn--primary btn--block">Show results (10000+)</button>
-            </div>
-          </form>
+          {data && (
+            <>
+              <FilterGroup title="Product type" name="category" options={data.facets.categories} selected={list('category')} keyOf={byId} onToggle={(v) => toggle('category', v)} searchable />
+              <FilterGroup title="Operating system" name="os" options={data.facets.systems} selected={list('os')} keyOf={byId} onToggle={(v) => toggle('os', v)} />
+              <FilterGroup title="Platforms" name="platform" options={data.facets.platforms} selected={list('platform')} keyOf={byId} onToggle={(v) => toggle('platform', v)} searchable />
+              <FilterGroup title="Genres" name="genre" options={data.facets.genres} selected={list('genre')} keyOf={byId} onToggle={(v) => toggle('genre', v)} searchable />
+              <FilterGroup title="Regions" name="region" options={data.facets.regions} selected={list('region')} keyOf={byName} onToggle={(v) => toggle('region', v)} searchable />
+            </>
+          )}
         </aside>
 
-        <section>
-          <div className="results__bar">
-            <span className="results__count">Results found:<strong>10000+</strong></span>
-            {/* PLACEHOLDER: sort dropdown — no sorting logic */}
-            <select className="select" defaultValue="most_popular" aria-label="Sort by">
-              <option value="most_popular">Popularity: Most popular</option>
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
-              <option value="date_desc">Date: Newest First</option>
-              <option value="name_asc">Alphabet: A-Z</option>
-            </select>
+        <section className="store-results" aria-busy={loading}>
+          <div className="store-results__bar">
+            <span className="store-results__count">
+              Results found: <strong>{data ? data.total : '…'}</strong>
+              {anyFilter && (
+                <button type="button" className="pdp-link store-results__clear" onClick={() => update((p) => FILTER_KEYS.forEach((k) => p.delete(k)))}>
+                  Clear all filters
+                </button>
+              )}
+            </span>
+            <SortMenu
+              options={sortOptions}
+              value={order}
+              onChange={(v) => update((p) => (v === (searching ? 'relevance' : 'most_popular') ? p.delete('order') : p.set('order', v)))}
+            />
           </div>
 
-          {/* PLACEHOLDER: active filter chips */}
-          <div className="chips">
-            <span className="chip">Type: Game <span className="chip__x">✕</span></span>
-            <span className="chip">Regions (5) <span className="chip__x">✕</span></span>
-          </div>
+          {result?.error && result.qs === qs ? (
+            <div className="store-empty">
+              <p>Couldn't load products: {result.error}</p>
+            </div>
+          ) : data && data.results.length === 0 && !loading ? (
+            <div className="store-empty">
+              <p>No products match your filters.</p>
+              {anyFilter && (
+                <button type="button" className="btn-outline" onClick={() => update((p) => FILTER_KEYS.forEach((k) => p.delete(k)))}>
+                  Clear all filters
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className={`store-grid${loading ? ' store-grid--loading' : ''}`}>
+              {data
+                ? data.results.map((p) => <ProductCard key={p.id} product={p} />)
+                : Array.from({ length: 8 }, (_, i) => <div key={i} className="card card--skeleton" />)}
+            </div>
+          )}
 
-          <div className="grid">
-            {products.map((p) => <ProductCard key={p.id} product={p} />)}
-          </div>
-
-          {/* PLACEHOLDER: pagination — no paging logic */}
-          <nav className="pager">
-            <button className="pager__btn pager__btn--active">1</button>
-            <button className="pager__btn">2</button>
-            <button className="pager__btn">3</button>
-            <button className="pager__btn">…</button>
-            <button className="pager__btn">›</button>
-          </nav>
+          {data && <Pagination page={page} pages={data.pages} onPage={goToPage} />}
         </section>
       </div>
     </main>

@@ -240,6 +240,12 @@ func main() {
 	mux.HandleFunc("GET /api/products/{id}", productDetailHandler(pool))
 	mux.HandleFunc("GET /api/products/{id}/similar", similarProductsHandler(pool))
 
+	// Header search: product names, typo tolerant (pg_trgm).
+	mux.HandleFunc("GET /api/search", searchHandler(pool))
+
+	// Store page: filtered, sorted, paginated listing with facet counts.
+	mux.HandleFunc("GET /api/store", storeHandler(pool))
+
 	// Genres with how many products are in each, most products first.
 	mux.HandleFunc("GET /api/genres", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
