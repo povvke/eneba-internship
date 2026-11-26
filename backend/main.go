@@ -218,20 +218,7 @@ func main() {
 		defer cancel()
 
 		// where/order come from the fixed map above, never from the request.
-		rows, err := pool.Query(ctx, `
-			SELECT p.id, p.name, pl.name, p.region, p.cover,
-			       coalesce(o.sale_price_cents, o.price_cents) AS price_cents,
-			       CASE WHEN o.sale_price_cents IS NOT NULL THEN o.price_cents END AS old_price_cents,
-			       o.cashback_cents
-			FROM product p
-			JOIN platform pl ON pl.id = p.platform_id
-			JOIN LATERAL (
-				SELECT price_cents, sale_price_cents, cashback_cents
-				FROM product_offer
-				WHERE product_id = p.id
-				ORDER BY coalesce(sale_price_cents, price_cents), id
-				LIMIT 1
-			) o ON true
+		rows, err := pool.Query(ctx, productCardSelect+`
 			WHERE `+sec.where+`
 			ORDER BY `+sec.order+`, p.id
 			LIMIT $1`, limit)
@@ -240,40 +227,18 @@ func main() {
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "database unavailable"})
 			return
 		}
-		defer rows.Close()
-
-		type product struct {
-			ID            int64   `json:"id"`
-			Name          string  `json:"name"`
-			Platform      string  `json:"platform"`
-			Region        string  `json:"region"`
-			Cover         *string `json:"cover"`
-			PriceCents    int     `json:"priceCents"`
-			OldPriceCents *int    `json:"oldPriceCents"`
-			// Cashback is either an amount (>= €1) or a percentage of the
-			// price (under €1); the other field is null. Both null = none.
-			CashbackCents   *int `json:"cashbackCents"`
-			CashbackPercent *int `json:"cashbackPercent"`
-		}
-		products := []product{}
-		for rows.Next() {
-			var p product
-			var cashback int
-			if err := rows.Scan(&p.ID, &p.Name, &p.Platform, &p.Region, &p.Cover, &p.PriceCents, &p.OldPriceCents, &cashback); err != nil {
-				log.Printf("products scan: %v", err)
-				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
-				return
-			}
-			p.CashbackCents, p.CashbackPercent = cashbackDisplay(cashback, p.PriceCents)
-			products = append(products, p)
-		}
-		if err := rows.Err(); err != nil {
-			log.Printf("products rows: %v", err)
+		products, err := scanProductCards(rows)
+		if err != nil {
+			log.Printf("products scan: %v", err)
 			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "database unavailable"})
 			return
 		}
 		writeJSON(w, http.StatusOK, products)
 	})
+
+	// Product page: everything about one product, and products like it.
+	mux.HandleFunc("GET /api/products/{id}", productDetailHandler(pool))
+	mux.HandleFunc("GET /api/products/{id}/similar", similarProductsHandler(pool))
 
 	// Genres with how many products are in each, most products first.
 	mux.HandleFunc("GET /api/genres", func(w http.ResponseWriter, r *http.Request) {

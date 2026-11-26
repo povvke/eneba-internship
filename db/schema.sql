@@ -109,6 +109,7 @@ CREATE TABLE review (
   text       text,
   language   text,
   rating     smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (product_id, user_id)
 );
 CREATE INDEX review_product ON review (product_id);

@@ -133,7 +133,7 @@ SELECT 'User ' || g, 'user' || g || '@example.com',
 FROM generate_series(1, 30) g;
 
 -- ───────── Reviews: ~8% of (product, user) pairs, skewed toward 4-5 stars ─────────
-INSERT INTO review (product_id, user_id, text, language, rating)
+INSERT INTO review (product_id, user_id, text, language, rating, created_at)
 SELECT p.id, u.id,
        (ARRAY[
          'Key worked instantly, great price.',
@@ -146,7 +146,8 @@ SELECT p.id, u.id,
          'Great seller, smooth purchase.'
        ])[1 + floor(random() * 8)::int],
        'en',
-       (ARRAY[3, 4, 4, 5, 5, 5, 2, 1])[1 + floor(random() * 8)::int]
+       (ARRAY[3, 4, 4, 5, 5, 5, 2, 1])[1 + floor(random() * 8)::int],
+       now() - random() * interval '3 years'
 FROM product p
 CROSS JOIN users u
 WHERE random() < 0.08;

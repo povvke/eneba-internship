@@ -3,7 +3,7 @@ import type { Product } from '../data/products'
 export type Section = 'featured' | 'deals' | 'bestsellers' | 'latest'
 
 /** Shape returned by GET /api/products. Prices are in cents. */
-type ApiProduct = {
+export type ApiProduct = {
   id: number
   name: string
   platform: string
@@ -16,7 +16,7 @@ type ApiProduct = {
   cashbackPercent: number | null
 }
 
-const toProduct = (p: ApiProduct): Product => ({
+export const toProduct = (p: ApiProduct): Product => ({
   id: String(p.id),
   title: p.name,
   platform: p.platform,

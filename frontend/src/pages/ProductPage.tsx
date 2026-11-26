@@ -1,133 +1,253 @@
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { NotFoundError, fetchProduct, fetchSimilar, type ProductDetail } from '../api/product'
+import BookmarkIcon from '../components/BookmarkIcon'
 import ProductRail from '../components/ProductRail'
-import { discount, euro, products } from '../data/products'
+import BuyBox from '../components/product/BuyBox'
+import Details from '../components/product/Details'
+import Gallery from '../components/product/Gallery'
+import { HomeIcon, KeyIcon, PlatformIcon, RefundIcon, RegionIcon } from '../components/product/icons'
+import OfferRow from '../components/product/OfferRow'
+import Reviews from '../components/product/Reviews'
+import type { Product } from '../data/products'
 
-const reviews = [
-  { name: 'Akstar', date: '3/1/2026', text: 'Key arrived instantly and activated without problems. Great price.' },
-  { name: 'Mwh', date: '3/2/2026', text: 'Smooth purchase, will buy again.' },
-  { name: 'wilouf', date: '4/13/2026', text: 'Took a minute to show up but worked fine.' },
-]
+// Each result remembers which id it belongs to; a mismatch means "still loading".
+type State =
+  | { status: 'loading' }
+  | { status: 'notfound'; id: number }
+  | { status: 'error'; id: number }
+  | { status: 'ready'; id: number; product: ProductDetail }
 
-export default function ProductPage() {
-  const { id } = useParams()
-  const product = products.find((p) => p.id === id) ?? products[0]
-  const off = discount(product)
+const RECOMMENDED = 2 // offers shown under "Recommended offers"
+const OTHERS_PAGE = 3 // other offers shown before "Load more"
+
+function Breadcrumbs({ p }: { p: ProductDetail }) {
+  return (
+    <ul className="pdp-crumbs">
+      <li>
+        <Link to="/" aria-label="Home" className="pdp-crumbs__home">
+          <HomeIcon />
+        </Link>
+      </li>
+      <li>
+        <Link to="/store">Store</Link>
+      </li>
+      <li>
+        <Link to="/store">Categories</Link>
+      </li>
+      <li>
+        <Link to={`/store?category=${p.category.id}`}>{p.category.name}</Link>
+      </li>
+      <li>
+        <Link to={`/store?category=${p.category.id}`}>
+          {p.platform.name} {p.category.name}
+        </Link>
+      </li>
+      <li aria-current="page">{p.name}</li>
+    </ul>
+  )
+}
+
+function Facts({ p }: { p: ProductDetail }) {
+  // Requirements only apply to PC products (see Details > Requirements).
+  const hasReq = !!p.system && !!(p.requirements.minimum?.length || p.requirements.recommended?.length)
+  return (
+    <div className="pdp-facts">
+      <ul className="pdp-facts__grid">
+        <li>
+          <RegionIcon />
+          <div>
+            <strong>{p.region}</strong>
+            <span>{p.region === 'Global' ? 'Can be activated worldwide' : `Can be activated in ${p.region}`}</span>
+            <span>
+              {/* PLACEHOLDER: region restrictions page */}
+              Check <a href="#">region restrictions</a>
+            </span>
+          </div>
+        </li>
+        <li>
+          <PlatformIcon />
+          <div>
+            <strong>{p.platform.name}</strong>
+            <span>Activate/redeem on {p.platform.name}</span>
+            <span>
+              Check <a href="#details">activation guide</a>
+            </span>
+          </div>
+        </li>
+        <li>
+          <KeyIcon />
+          <div>
+            <strong>Digital key</strong>
+            <span>This is a digital edition of the product (CD-KEY)</span>
+            <span className="pdp-facts__ok">Instant delivery</span>
+          </div>
+        </li>
+        <li>
+          <RefundIcon />
+          <div>
+            <strong>Instant refunds</strong>
+            <span>Unlike in other marketplaces, get an instant refund for unviewed keys, under the vendor's refund terms.</span>
+          </div>
+        </li>
+      </ul>
+      <div className="pdp-works">
+        <span className="pdp-works__label">Works on:</span>
+        <span>{p.system ?? p.platform.name}</span>
+        {hasReq && <a href="#requirements">Check requirements</a>}
+      </div>
+    </div>
+  )
+}
+
+function Offers({ p }: { p: ProductDetail }) {
+  const [shown, setShown] = useState(OTHERS_PAGE)
+  const recommended = p.offers.slice(0, RECOMMENDED)
+  const others = p.offers.slice(RECOMMENDED)
+  if (p.offers.length === 0) return null
 
   return (
-    <main className="container page">
-      <ul className="crumbs">
-        <li><Link to="/">Home</Link></li>
-        <li><Link to="/store">Store</Link></li>
-        <li>Games</li>
-        <li>{product.title}</li>
+    <section className="pdp-section" id="offers">
+      <h2 className="pdp-h2">Recommended offers</h2>
+      <ul className="pdp-offers">
+        {recommended.map((o) => (
+          <OfferRow key={o.id} offer={o} best={o.id === p.bestCashbackOfferId} />
+        ))}
       </ul>
+      {others.length > 0 && (
+        <>
+          <h2 className="pdp-h2 pdp-h2--others">
+            <span>{others.length}</span> other {others.length === 1 ? 'offer' : 'offers'}
+          </h2>
+          <ul className="pdp-offers">
+            {others.slice(0, shown).map((o) => (
+              <OfferRow key={o.id} offer={o} best={o.id === p.bestCashbackOfferId} />
+            ))}
+          </ul>
+          {shown < others.length && (
+            <button type="button" className="btn-outline pdp-more" onClick={() => setShown(others.length)}>
+              Load {others.length - shown} more {others.length - shown === 1 ? 'offer' : 'offers'}
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
 
-      <div className="pdp">
-        <div>
-          <div className="pdp__hero">
-            {/* PLACEHOLDER: product cover image */}
-            <div className={`pdp__cover art-${product.art}`}><div className="card__art">COVER</div></div>
-            <div>
-              <h1 className="pdp__title">{product.title}</h1>
-              <p className="pdp__watch"><strong>5 people</strong> watching this product</p>
-              <div className="facts">
-                <div className="fact"><span className="fact__icon">🌍</span><div><div className="fact__title fact__title--ok">{product.region}</div>Can be activated in <b>your country</b></div></div>
-                <div className="fact"><span className="fact__icon">🖥️</span><div><div className="fact__title">{product.platform}</div>Check <a className="link" href="#">activation guide</a></div></div>
-                <div className="fact"><span className="fact__icon">🔑</span><div><div className="fact__title">Digital key</div>This is a digital edition of the product (CD-KEY)</div></div>
-                <div className="fact"><span className="fact__icon">⚡</span><div><div className="fact__title">Instant delivery</div>Instant refunds</div></div>
-              </div>
-              <div className="os-list">Works on: <span className="os-tag">Windows</span><span className="os-tag">Mac</span><span className="os-tag">Linux</span></div>
-            </div>
+export default function ProductPage() {
+  const { id: idParam } = useParams()
+  const id = /^\d+$/.test(idParam ?? '') ? Number(idParam) : null
+  const [result, setResult] = useState<State>({ status: 'loading' })
+  const [similarResult, setSimilarResult] = useState<{ id: number; items: Product[] } | null>(null)
+  const state: State = result.status !== 'loading' && result.id === id ? result : { status: 'loading' }
+  const similar = similarResult?.id === id ? similarResult.items : []
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    if (id == null) return
+    const ctrl = new AbortController()
+    fetchProduct(id, ctrl.signal)
+      .then((product) => {
+        setResult({ status: 'ready', id, product })
+        document.title = `${product.name} | Vexora`
+      })
+      .catch((err: unknown) => {
+        if (ctrl.signal.aborted) return
+        if (err instanceof NotFoundError) setResult({ status: 'notfound', id })
+        else {
+          console.error('Failed to load product', err)
+          setResult({ status: 'error', id })
+        }
+      })
+    fetchSimilar(id, ctrl.signal)
+      .then((items) => setSimilarResult({ id, items }))
+      .catch((err: unknown) => {
+        if (!ctrl.signal.aborted) console.error('Failed to load similar products', err)
+      })
+    return () => ctrl.abort()
+  }, [id])
+
+  if (id == null || state.status === 'notfound') {
+    return (
+      <main className="pdp-wrap pdp-message">
+        <h1>Product not found</h1>
+        <p>This product doesn't exist or is no longer available.</p>
+        <Link to="/store" className="btn-outline">
+          Browse the store
+        </Link>
+      </main>
+    )
+  }
+  if (state.status === 'error') {
+    return (
+      <main className="pdp-wrap pdp-message">
+        <h1>Couldn't load this product</h1>
+        <p>Please try again in a moment.</p>
+        <button type="button" className="btn-outline" onClick={() => window.location.reload()}>
+          Retry
+        </button>
+      </main>
+    )
+  }
+  if (state.status === 'loading') {
+    return (
+      <main className="pdp-wrap" aria-busy="true">
+        <div className="pdp-skeleton pdp-skeleton--crumbs" />
+        <div className="pdp-grid">
+          <div className="pdp-cover pdp-skeleton" />
+          <div className="pdp-title">
+            <div className="pdp-skeleton pdp-skeleton--title" />
           </div>
+          <aside className="pdp-side">
+            <div className="pdp-skeleton pdp-skeleton--buybox" />
+          </aside>
+        </div>
+      </main>
+    )
+  }
 
-          {/* PLACEHOLDER: screenshot gallery */}
-          <div className="gallery">
-            {[1, 2, 3, 4, 5].map((n) => <div key={n} className={`gallery__item art-${((n + product.art) % 6) + 1}`} />)}
+  const p = state.product
+  return (
+    <main className="pdp-wrap">
+      <Breadcrumbs p={p} />
+      <div className="pdp-grid">
+        <div className="pdp-cover">{p.cover && <img src={p.cover} alt={p.name} />}</div>
+
+        <div className="pdp-title">
+          <div>
+            {p.bestCashbackOfferId != null && <span className="pdp-badge">Cashback deal</span>}
+            <h1>{p.name}</h1>
           </div>
-
-          <section className="section">
-            <div className="panel">
-              <h2 className="panel__title">Other offers</h2>
-              {[product.price + 0.42, product.price + 1.1, product.price + 2.85].map((price, i) => (
-                <div className="offer" key={i}>
-                  <span><b>Seller{i + 2}</b> <span className="muted">· 99.{8 - i}% positive</span></span>
-                  <b>{euro(price)}</b>
-                  <button className="btn btn--secondary" type="button">Add to cart</button>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="section">
-            <h2 className="section__title" style={{ marginBottom: 20 }}>Reviews: 7</h2>
-            <div className="panel">
-              <div className="review-summary">
-                <div><div className="score">4.6</div><div className="stars">★★★★★</div></div>
-                <div className="bars">
-                  {[['Gameplay', 92], ['Story', 78], ['Graphics', 70], ['Soundtrack', 85]].map(([l, v]) => (
-                    <div className="bar" key={l}>{l}<div className="bar__track"><div className="bar__fill" style={{ width: `${v}%` }} /></div></div>
-                  ))}
-                </div>
-                {/* PLACEHOLDER: write review */}
-                <button className="btn btn--outline" type="button">Review now</button>
-              </div>
-              {reviews.map((r) => (
-                <div className="review" key={r.name}>
-                  <div className="review__head"><span className="review__name">{r.name}</span><span className="muted">{r.date}</span><span className="stars">★★★★★</span></div>
-                  <p>{r.text}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="section">
-            <h2 className="section__title" style={{ marginBottom: 20 }}>Product Details</h2>
-            <div className="tags" style={{ marginBottom: 20 }}>
-              {['Action', 'Single Player', 'Multiplayer', 'Co-op', 'Indie', 'RPG'].map((t) => <a key={t} href="#" className="tag">{t}</a>)}
-            </div>
-            <div className="panel">
-              {/* PLACEHOLDER: tabs are static */}
-              <div className="tabs"><button className="tab tab--active">Description</button><button className="tab">Activation guide</button></div>
-              <div className="prose">
-                <p>An open-ended adventure set in a world of drifting islands. Build, explore and survive alongside friends — or go it alone.</p>
-                <ol>
-                  <li>Open the gift link</li>
-                  <li>Log in to your account</li>
-                  <li>Accept the gift</li>
-                  <li>Confirm activation</li>
-                </ol>
-              </div>
-            </div>
-
-            <div className="panel">
-              <h3 className="panel__title">Minimum system requirements</h3>
-              <dl>
-                {[['OS', 'Windows 10, 11'], ['Processor', 'Dual Core 2.8GHz'], ['Memory', '4 GB RAM'], ['Graphics', 'Integrated, 1 GB VRAM'], ['Storage', '3 GB']].map(([k, v]) => (
-                  <div className="spec" key={k}><dt>{k}</dt><dd>{v}</dd></div>
-                ))}
-              </dl>
-            </div>
-          </section>
+          <div className="pdp-wish">
+            {/* PLACEHOLDER: wishlist isn't implemented */}
+            <button
+              type="button"
+              className="card__wish pdp-wish__btn"
+              aria-label={`Add to wishlist - ${p.name} (${p.likes} ${p.likes === 1 ? 'person has' : 'people have'} wishlisted this)`}
+            >
+              <BookmarkIcon count={p.likes} />
+            </button>
+          </div>
         </div>
 
-        <aside className="buybox">
-          <div className="panel panel--raised">
-            <div className="buybox__seller"><span className="buybox__avatar" /><div><b>Seller1</b><div className="buybox__rating">99.9% positive</div></div></div>
-            {product.oldPrice && (
-              <div className="price-from"><span className="price-old">{euro(product.oldPrice)}</span><span className="price-off">-{off}%</span></div>
-            )}
-            <div className="price price--xl">{euro(product.price)}</div>
-            {product.cashback && <div className="cashback">Cashback: {euro(product.cashback)}</div>}
-            {/* PLACEHOLDER: cart actions — no cart logic */}
-            <div className="buybox__actions">
-              <Link to="/checkout" className="btn btn--primary btn--lg btn--block">Buy now</Link>
-              <button className="btn btn--outline btn--lg btn--block" type="button">Add to cart</button>
-            </div>
-          </div>
-        </aside>
-      </div>
+        <Facts p={p} />
 
-      <ProductRail title="You might also like" items={products.filter((p) => p.id !== product.id)} showAllHref="/store" />
+        <aside className="pdp-side">
+          <BuyBox product={p} />
+        </aside>
+
+        <div className="pdp-gallery-wrap">
+          <Gallery images={p.images} name={p.name} />
+        </div>
+
+        <div className="pdp-main" id="details">
+          <Offers p={p} />
+          {similar.length > 0 && <ProductRail title="Gamers also viewed" items={similar} />}
+          <Reviews product={p} />
+          <Details product={p} />
+        </div>
+      </div>
     </main>
   )
 }
