@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom'
 import { centsToEuro, discountPct, type ProductDetail } from '../../api/product'
 import { paymentMethods } from '../paymentMethods'
-import { CartPlusIcon, LockIcon, ShieldIcon, TagIcon } from './icons'
+import BuyActions from './BuyActions'
+import { LockIcon, ShieldIcon, TagIcon } from './icons'
 import { CashbackLine, PriceInfoNote } from './OfferRow'
 
 /** Right column: featured (cheapest) offer, safe-checkout panel and deals signup. Sticky on desktop. */
@@ -29,13 +29,7 @@ export default function BuyBox({ product }: { product: ProductDetail }) {
             </div>
             <CashbackLine offer={featured} best={featured.id === product.bestCashbackOfferId} />
             <div className="pdp-buybox__actions">
-              <Link to="/checkout" className="pdp-btn-buy pdp-btn-buy--lg">
-                Buy now
-              </Link>
-              {/* PLACEHOLDER: cart isn't implemented */}
-              <button type="button" className="pdp-btn-icon pdp-btn-icon--lg" aria-label="Add to cart" title="Add to cart">
-                <CartPlusIcon />
-              </button>
+              <BuyActions product={product} offer={featured} large />
             </div>
             {fromCents != null && (
               <div className="pdp-buybox__more">

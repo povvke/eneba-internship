@@ -86,6 +86,8 @@ func main() {
 	mux.HandleFunc("GET /api/wishlist/ids", auth.wishlistIDs)
 	mux.HandleFunc("PUT /api/wishlist/{id}", auth.setFavorite(true))
 	mux.HandleFunc("DELETE /api/wishlist/{id}", auth.setFavorite(false))
+	mux.HandleFunc("POST /api/cart/quote", auth.cartQuote)
+	mux.HandleFunc("POST /api/checkout", auth.checkout)
 	mux.HandleFunc("GET /api/orders", auth.orders)
 	mux.HandleFunc("GET /api/orders/{id}", auth.orderDetail)
 	mux.HandleFunc("GET /api/orders/{id}/items/{itemId}/keys", auth.orderItemKeys)

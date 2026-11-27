@@ -56,6 +56,15 @@ export const HomeIcon = () => (
   </Line>
 )
 
+export const CartCheckIcon = () => (
+  <Line size={20}>
+    <path d="M2 3h2.5l2.2 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L19.5 7H5.5" />
+    <circle cx="9" cy="20" r="1" />
+    <circle cx="16.5" cy="20" r="1" />
+    <path d="m10 10.5 2 2 3.5-3.5" />
+  </Line>
+)
+
 export const CartPlusIcon = () => (
   <Line size={20}>
     <path d="M2 3h2.5l2.2 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L19.5 7H5.5" />

@@ -113,7 +113,7 @@ function Offers({ p }: { p: ProductDetail }) {
       <h2 className="pdp-h2">Recommended offers</h2>
       <ul className="pdp-offers">
         {recommended.map((o) => (
-          <OfferRow key={o.id} offer={o} best={o.id === p.bestCashbackOfferId} />
+          <OfferRow key={o.id} product={p} offer={o} best={o.id === p.bestCashbackOfferId} />
         ))}
       </ul>
       {others.length > 0 && (
@@ -123,7 +123,7 @@ function Offers({ p }: { p: ProductDetail }) {
           </h2>
           <ul className="pdp-offers">
             {others.slice(0, shown).map((o) => (
-              <OfferRow key={o.id} offer={o} best={o.id === p.bestCashbackOfferId} />
+              <OfferRow key={o.id} product={p} offer={o} best={o.id === p.bestCashbackOfferId} />
             ))}
           </ul>
           {shown < others.length && (

@@ -82,3 +82,12 @@ func TestValidEmail(t *testing.T) {
 		}
 	}
 }
+
+func TestServiceFee(t *testing.T) {
+	// Flat €1.30 per purchase; nothing for an empty cart.
+	for sub, want := range map[int]int{0: 0, 1: 130, 690: 130, 99999: 130} {
+		if got := serviceFeeCents(sub); got != want {
+			t.Errorf("serviceFeeCents(%d) = %d, want %d", sub, got, want)
+		}
+	}
+}

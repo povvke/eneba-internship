@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom'
-import { centsToEuro, discountPct, type Offer } from '../../api/product'
+import { centsToEuro, discountPct, type Offer, type ProductDetail } from '../../api/product'
+import BuyActions from './BuyActions'
 import InfoTooltip from '../InfoTooltip'
-import { CartPlusIcon, CashbackSmallIcon, VerifiedIcon } from './icons'
+import { CashbackSmallIcon, VerifiedIcon } from './icons'
 
 /** Word for a 0–5 seller rating. */
 function ratingWord(r: number) {
@@ -47,12 +47,13 @@ export function PriceInfoNote() {
 }
 
 type Props = {
+  product: ProductDetail
   offer: Offer
   best: boolean
 }
 
 /** One seller's offer: seller on the left, price and actions on the right. */
-export default function OfferRow({ offer, best }: Props) {
+export default function OfferRow({ product, offer, best }: Props) {
   const { seller } = offer
   const off = discountPct(offer)
 
@@ -93,13 +94,7 @@ export default function OfferRow({ offer, best }: Props) {
           <CashbackLine offer={offer} best={best} />
         </div>
         <div className="pdp-offer__actions">
-          {/* PLACEHOLDER: cart isn't implemented */}
-          <button type="button" className="pdp-btn-icon" aria-label={`Add to cart - ${seller.name}`} title="Add to cart">
-            <CartPlusIcon />
-          </button>
-          <Link to="/checkout" className="pdp-btn-buy">
-            Buy now
-          </Link>
+          <BuyActions product={product} offer={offer} />
         </div>
       </div>
     </li>
