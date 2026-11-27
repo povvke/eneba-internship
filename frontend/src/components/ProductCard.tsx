@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useFavorite } from '../auth/useFavorite'
 import { type Product, discount, euro } from '../data/products'
 import BookmarkIcon from './BookmarkIcon'
 import CashbackIcon from './CashbackIcon'
@@ -6,6 +7,7 @@ import PriceInfo from './PriceInfo'
 
 export default function ProductCard({ product }: { product: Product }) {
   const off = discount(product)
+  const favorite = useFavorite(Number(product.id))
   // PLACEHOLDER: cashback is display only; nothing pays it out yet.
   const cashback = product.cashback
     ? euro(product.cashback)
@@ -28,14 +30,14 @@ export default function ProductCard({ product }: { product: Product }) {
             Cashback
           </span>
         )}
-        {/* PLACEHOLDER: wishlist toggle (not implemented); pass saved to BookmarkIcon once it is */}
         <button
-          className="card__wish"
+          className={`card__wish${favorite.saved ? ' card__wish--saved' : ''}`}
           type="button"
-          aria-label={`Add to wishlist - ${product.title}`}
-          onClick={(e) => e.preventDefault()}
+          aria-label={`${favorite.saved ? 'Remove from' : 'Add to'} favorites - ${product.title}`}
+          aria-pressed={favorite.saved}
+          onClick={favorite.onClick}
         >
-          <BookmarkIcon />
+          <BookmarkIcon saved={favorite.saved} />
         </button>
         <div className="card__platform">{product.platform}</div>
       </div>

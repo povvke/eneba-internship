@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
+import { authHeaders } from '../api/auth'
 import { RELEVANCE, SORT_OPTIONS, fetchStore, type FacetOption, type StoreResponse } from '../api/store'
+import { useAuth } from '../auth/context'
+import { useWishlist } from '../auth/wishlist'
 import ProductCard from '../components/ProductCard'
 import FilterGroup, { Group } from '../components/store/FilterGroup'
 import Pagination from '../components/store/Pagination'
@@ -28,10 +31,22 @@ function useUrlText(params: URLSearchParams, key: string, delay: number, apply: 
   return [text, setText] as const
 }
 
-export default function StorePage() {
+/**
+ * The store listing. variant="wishlist" is the Favorites page: the same
+ * filters, sorting and paging, over the logged-in user's favorites only.
+ */
+export default function StorePage({ variant = 'store' }: { variant?: 'store' | 'wishlist' }) {
+  const isWishlist = variant === 'wishlist'
+  const auth = useAuth()
+  const { version } = useWishlist()
+  const location = useLocation()
   const [params, setParams] = useSearchParams()
   const qs = params.toString()
-  const [result, setResult] = useState<{ qs: string; data?: StoreResponse; error?: string } | null>(null)
+  // What the results depend on besides the URL: who is asking, and (for
+  // favorites) every add/remove, so un-favorited cards drop off the page.
+  const userId = auth.user?.id ?? null
+  const fetchKey = isWishlist ? `${qs}#${userId}#${version}` : qs
+  const [result, setResult] = useState<{ key: string; data?: StoreResponse; error?: string } | null>(null)
   const topRef = useRef<HTMLDivElement>(null)
 
   const list = (key: string) => params.getAll(key).flatMap((v) => v.split(',')).filter(Boolean)
@@ -78,24 +93,33 @@ export default function StorePage() {
 
   // Fetch whenever the URL query changes; keep showing the previous page meanwhile.
   useEffect(() => {
+    if (isWishlist && userId == null) return // redirected to login below
     const ctrl = new AbortController()
-    fetchStore(qs, ctrl.signal)
-      .then((data) => setResult({ qs, data }))
+    const opts = isWishlist ? { endpoint: '/api/wishlist', headers: authHeaders() } : {}
+    const key = fetchKey
+    fetchStore(qs, ctrl.signal, opts)
+      .then((data) => setResult({ key, data }))
       .catch((err: unknown) => {
         if (ctrl.signal.aborted) return
         console.error('Store request failed', err)
-        setResult({ qs, error: err instanceof Error ? err.message : 'Request failed' })
+        setResult({ key, error: err instanceof Error ? err.message : 'Request failed' })
       })
     return () => ctrl.abort()
-  }, [qs])
+  }, [qs, fetchKey, isWishlist, userId])
 
   const data = result?.data
-  const loading = result?.qs !== qs
+  const loading = result?.key !== fetchKey
   const searching = (params.get('search') ?? '').trim().length >= 2
   const sortOptions = searching ? [RELEVANCE, ...SORT_OPTIONS] : SORT_OPTIONS
   const order = data?.order ?? params.get('order') ?? (searching ? 'relevance' : 'most_popular')
   const anyFilter = FILTER_KEYS.some((k) => params.has(k))
   const page = data?.page ?? 1
+
+  if (isWishlist && !auth.loading && !auth.user) {
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  }
+  // No favorites at all (not just none matching the filters).
+  const noFavorites = isWishlist && data && data.total === 0 && !anyFilter && !loading
 
   const goToPage = (p: number) => {
     update((n) => (p > 1 ? n.set('page', String(p)) : n.delete('page')), { keepPage: true })
@@ -106,7 +130,13 @@ export default function StorePage() {
     <main className="container store-page">
       <div ref={topRef} className="store-page__top">
         <h1 className="store-page__title">
-          {searching ? `Results for “${params.get('search')}”` : 'Games, Gift Cards, Top-Ups & More | Best Deals'}
+          {isWishlist
+            ? searching
+              ? `Favorites matching “${params.get('search')}”`
+              : 'Favorites'
+            : searching
+              ? `Results for “${params.get('search')}”`
+              : 'Games, Gift Cards, Top-Ups & More | Best Deals'}
         </h1>
       </div>
 
@@ -177,9 +207,16 @@ export default function StorePage() {
             />
           </div>
 
-          {result?.error && result.qs === qs ? (
+          {result?.error && result.key === fetchKey ? (
             <div className="store-empty">
               <p>Couldn't load products: {result.error}</p>
+            </div>
+          ) : noFavorites ? (
+            <div className="store-empty">
+              <p>You haven't added any favorites yet. Tap the heart on any product to save it here.</p>
+              <Link to="/store" className="btn-outline">
+                Browse the store
+              </Link>
             </div>
           ) : data && data.results.length === 0 && !loading ? (
             <div className="store-empty">

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useAuth } from '../auth/context'
+import { useFavorite } from '../auth/useFavorite'
 import { NotFoundError, fetchProduct, fetchSimilar, type ProductDetail } from '../api/product'
 import BookmarkIcon from '../components/BookmarkIcon'
 import ProductRail from '../components/ProductRail'
@@ -135,6 +137,30 @@ function Offers({ p }: { p: ProductDetail }) {
   )
 }
 
+/** Favorite button with the product's like count, kept in step with this user's clicks. */
+function WishButton({ id, name, likes }: { id: number; name: string; likes: number }) {
+  const { user } = useAuth()
+  const favorite = useFavorite(id)
+  const [delta, setDelta] = useState(0)
+  const count = Math.max(0, likes + delta)
+  return (
+    <div className="pdp-wish">
+      <button
+        type="button"
+        className={`card__wish pdp-wish__btn${favorite.saved ? ' card__wish--saved' : ''}`}
+        aria-pressed={favorite.saved}
+        aria-label={`${favorite.saved ? 'Remove from' : 'Add to'} favorites - ${name} (${count} ${count === 1 ? 'person has' : 'people have'} favorited this)`}
+        onClick={(e) => {
+          if (user) setDelta((d) => d + (favorite.saved ? -1 : 1))
+          favorite.onClick(e)
+        }}
+      >
+        <BookmarkIcon saved={favorite.saved} count={count} />
+      </button>
+    </div>
+  )
+}
+
 export default function ProductPage() {
   const { id: idParam } = useParams()
   const id = /^\d+$/.test(idParam ?? '') ? Number(idParam) : null
@@ -219,16 +245,7 @@ export default function ProductPage() {
             {p.bestCashbackOfferId != null && <span className="pdp-badge">Cashback deal</span>}
             <h1>{p.name}</h1>
           </div>
-          <div className="pdp-wish">
-            {/* PLACEHOLDER: wishlist isn't implemented */}
-            <button
-              type="button"
-              className="card__wish pdp-wish__btn"
-              aria-label={`Add to wishlist - ${p.name} (${p.likes} ${p.likes === 1 ? 'person has' : 'people have'} wishlisted this)`}
-            >
-              <BookmarkIcon count={p.likes} />
-            </button>
-          </div>
+          <WishButton key={p.id} id={p.id} name={p.name} likes={p.likes} />
         </div>
 
         <Facts p={p} />

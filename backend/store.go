@@ -60,7 +60,8 @@ type storeFilters struct {
 	genres             []int64
 	systems            []int64
 	regions            []string
-	priceMin, priceMax *int // cents
+	priceMin, priceMax *int   // cents
+	likedBy            *int64 // only this user's favorites (set by the server, never from the query)
 }
 
 // condition is one WHERE clause, written with "?" placeholders that are
@@ -73,6 +74,11 @@ type condition struct {
 
 func (f storeFilters) conditions() []condition {
 	var cs []condition
+	if f.likedBy != nil {
+		// Group "" is never skipped, so facet counts stay within the favorites too.
+		cs = append(cs, condition{"", "EXISTS (SELECT 1 FROM user_liked_product l WHERE l.product_id = p.id AND l.user_id = ?)",
+			[]any{*f.likedBy}})
+	}
 	if f.search != "" {
 		cs = append(cs, condition{"search", "(p.name ILIKE ? OR word_similarity(?, p.name) >= ?)",
 			[]any{"%" + escapeLike(f.search) + "%", f.search, searchSimilarity}})

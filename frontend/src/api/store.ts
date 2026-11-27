@@ -31,9 +31,16 @@ export const SORT_OPTIONS: { value: string; label: string }[] = [
 ]
 export const RELEVANCE = { value: 'relevance', label: 'Relevance: Best match' }
 
-/** GET /api/store with the page's URL query passed straight through. */
-export async function fetchStore(query: string, signal?: AbortSignal): Promise<StoreResponse> {
-  const r = await fetch(`/api/store?${query}`, { signal })
+/**
+ * GET /api/store (or /api/wishlist, the same listing limited to the user's
+ * favorites) with the page's URL query passed straight through.
+ */
+export async function fetchStore(
+  query: string,
+  signal?: AbortSignal,
+  { endpoint = '/api/store', headers }: { endpoint?: string; headers?: Record<string, string> } = {},
+): Promise<StoreResponse> {
+  const r = await fetch(`${endpoint}?${query}`, { signal, headers })
   if (!r.ok) {
     const body = (await r.json().catch(() => null)) as { error?: string } | null
     throw new Error(body?.error ?? `HTTP ${r.status}`)

@@ -71,7 +71,24 @@ func main() {
 	}
 	defer pool.Close()
 
+	auth, err := newAuthService(pool)
+	if err != nil {
+		log.Fatalf("auth: %v", err)
+	}
+
 	mux := http.NewServeMux()
+
+	mux.HandleFunc("POST /api/auth/register", auth.register)
+	mux.HandleFunc("POST /api/auth/login", auth.login)
+	mux.HandleFunc("POST /api/auth/logout", auth.logout)
+	mux.HandleFunc("GET /api/auth/me", auth.me)
+	mux.HandleFunc("GET /api/wishlist", auth.wishlist)
+	mux.HandleFunc("GET /api/wishlist/ids", auth.wishlistIDs)
+	mux.HandleFunc("PUT /api/wishlist/{id}", auth.setFavorite(true))
+	mux.HandleFunc("DELETE /api/wishlist/{id}", auth.setFavorite(false))
+	mux.HandleFunc("GET /api/orders", auth.orders)
+	mux.HandleFunc("GET /api/orders/{id}", auth.orderDetail)
+	mux.HandleFunc("GET /api/orders/{id}/items/{itemId}/keys", auth.orderItemKeys)
 
 	mux.HandleFunc("GET /api/hello", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"message": "Hello, World!"})

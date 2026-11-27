@@ -20,3 +20,5 @@ devenv.local.yaml
 
 # Python
 __pycache__/
+
+claude-conversation*
