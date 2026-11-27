@@ -133,24 +133,33 @@ SELECT 'User ' || g, 'user' || g || '@example.com',
 FROM generate_series(1, 30) g;
 
 -- ───────── Reviews: ~8% of (product, user) pairs, skewed toward 4-5 stars ─────────
-INSERT INTO review (product_id, user_id, text, language, rating, created_at)
-SELECT p.id, u.id,
-       (ARRAY[
-         'Key worked instantly, great price.',
-         'Fast delivery, would buy again.',
-         'Game is amazing, totally worth it.',
-         'Activated without any problems.',
-         'Good value compared to the store price.',
-         'Took a few minutes to arrive but it works.',
-         'Not my type of game, but the key was fine.',
-         'Great seller, smooth purchase.'
-       ])[1 + floor(random() * 8)::int],
-       'en',
-       (ARRAY[3, 4, 4, 5, 5, 5, 2, 1])[1 + floor(random() * 8)::int],
-       now() - random() * interval '3 years'
-FROM product p
-CROSS JOIN users u
-WHERE random() < 0.08;
+-- Overall rating plus gameplay / story / graphics / soundtrack, each within
+-- one star of the overall rating.
+INSERT INTO review (product_id, user_id, nickname, text, language, rating, gameplay, story, graphics, soundtrack, created_at)
+SELECT product_id, user_id, nickname, text, 'en', rating,
+       least(5, greatest(1, rating + floor(random() * 3)::int - 1)),
+       least(5, greatest(1, rating + floor(random() * 3)::int - 1)),
+       least(5, greatest(1, rating + floor(random() * 3)::int - 1)),
+       least(5, greatest(1, rating + floor(random() * 3)::int - 1)),
+       created_at
+FROM (
+  SELECT p.id AS product_id, u.id AS user_id, u.name AS nickname,
+         (ARRAY[
+           'Key worked instantly, great price.',
+           'Fast delivery, would buy again.',
+           'Game is amazing, totally worth it.',
+           'Activated without any problems.',
+           'Good value compared to the store price.',
+           'Took a few minutes to arrive but it works.',
+           'Not my type of game, but the key was fine.',
+           'Great seller, smooth purchase.'
+         ])[1 + floor(random() * 8)::int] AS text,
+         (ARRAY[3, 4, 4, 5, 5, 5, 2, 1])[1 + floor(random() * 8)::int] AS rating,
+         now() - random() * interval '3 years' AS created_at
+  FROM product p
+  CROSS JOIN users u
+  WHERE random() < 0.08
+) r;
 
 -- ───────── Review votes: ~10% of other users vote, 75% upvotes ─────────
 INSERT INTO review_vote (review_id, user_id, value)

@@ -14,6 +14,9 @@ export type ApiProduct = {
   /** One of these is set when there is cashback: an amount (>= €1) or a percentage. */
   cashbackCents: number | null
   cashbackPercent: number | null
+  /** The cheapest offer shown on the card */
+  offerId: number
+  seller: { id: number; name: string; avatar: string | null }
 }
 
 export const toProduct = (p: ApiProduct): Product => ({
@@ -27,6 +30,8 @@ export const toProduct = (p: ApiProduct): Product => ({
   cashbackPercent: p.cashbackPercent ?? undefined,
   cover: p.cover,
   art: ((p.id % 6) + 1) as Product['art'],
+  offerId: p.offerId,
+  seller: p.seller,
 })
 
 export async function fetchSection(section: Section, limit: number, signal?: AbortSignal): Promise<Product[]> {

@@ -31,6 +31,15 @@ type productCard struct {
 	// price (under €1); the other field is null. Both null = none.
 	CashbackCents   *int `json:"cashbackCents"`
 	CashbackPercent *int `json:"cashbackPercent"`
+	// The offer the card shows (its cheapest), so "Add to cart" can add it.
+	OfferID int64      `json:"offerId"`
+	Seller  cardSeller `json:"seller"`
+}
+
+type cardSeller struct {
+	ID     int64   `json:"id"`
+	Name   string  `json:"name"`
+	Avatar *string `json:"avatar"`
 }
 
 // productCardSelect selects card columns for product p using its cheapest
@@ -39,16 +48,17 @@ const productCardSelect = `
 	SELECT p.id, p.name, pl.name, p.region, p.cover,
 	       coalesce(o.sale_price_cents, o.price_cents) AS price_cents,
 	       CASE WHEN o.sale_price_cents IS NOT NULL THEN o.price_cents END AS old_price_cents,
-	       o.cashback_cents
+	       o.cashback_cents, o.id, cs.id, cs.name, cs.avatar
 	FROM product p
 	JOIN platform pl ON pl.id = p.platform_id
 	JOIN LATERAL (
-		SELECT price_cents, sale_price_cents, cashback_cents
+		SELECT id, seller_id, price_cents, sale_price_cents, cashback_cents
 		FROM product_offer
 		WHERE product_id = p.id
 		ORDER BY coalesce(sale_price_cents, price_cents), id
 		LIMIT 1
-	) o ON true`
+	) o ON true
+	JOIN seller cs ON cs.id = o.seller_id`
 
 func scanProductCards(rows pgx.Rows) ([]productCard, error) {
 	defer rows.Close()
@@ -56,7 +66,8 @@ func scanProductCards(rows pgx.Rows) ([]productCard, error) {
 	for rows.Next() {
 		var c productCard
 		var cashback int
-		if err := rows.Scan(&c.ID, &c.Name, &c.Platform, &c.Region, &c.Cover, &c.PriceCents, &c.OldPriceCents, &cashback); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &c.Platform, &c.Region, &c.Cover, &c.PriceCents, &c.OldPriceCents, &cashback,
+			&c.OfferID, &c.Seller.ID, &c.Seller.Name, &c.Seller.Avatar); err != nil {
 			return nil, err
 		}
 		c.CashbackCents, c.CashbackPercent = cashbackDisplay(cashback, c.PriceCents)
@@ -87,14 +98,23 @@ type offer struct {
 }
 
 type review struct {
-	ID        int64     `json:"id"`
-	User      string    `json:"user"`
-	Avatar    *string   `json:"avatar"`
-	Text      *string   `json:"text"`
-	Language  *string   `json:"language"`
-	Rating    int       `json:"rating"`
-	Score     int       `json:"score"` // sum of +1 / -1 votes
-	CreatedAt time.Time `json:"createdAt"`
+	ID        int64         `json:"id"`
+	User      string        `json:"user"` // the nickname the review was published under
+	Avatar    *string       `json:"avatar"`
+	Text      *string       `json:"text"`
+	Language  *string       `json:"language"`
+	Rating    int           `json:"rating"` // overall
+	Details   reviewDetails `json:"details"`
+	Score     int           `json:"score"` // sum of +1 / -1 votes
+	CreatedAt time.Time     `json:"createdAt"`
+}
+
+// reviewDetails are the per-category ratings (1-5) next to the overall one.
+type reviewDetails struct {
+	Gameplay   int `json:"gameplay"`
+	Story      int `json:"story"`
+	Graphics   int `json:"graphics"`
+	Soundtrack int `json:"soundtrack"`
 }
 
 type reqRow struct {
@@ -143,6 +163,13 @@ type productDetail struct {
 		Count        int     `json:"count"`
 		Average      float64 `json:"average"`
 		Distribution [5]int  `json:"distribution"` // index 0 = 1 star … 4 = 5 stars
+		// Average per category (0 when there are no reviews)
+		Categories struct {
+			Gameplay   float64 `json:"gameplay"`
+			Story      float64 `json:"story"`
+			Graphics   float64 `json:"graphics"`
+			Soundtrack float64 `json:"soundtrack"`
+		} `json:"categories"`
 	} `json:"reviewSummary"`
 	Reviews []review `json:"reviews"` // most helpful first
 }
@@ -286,11 +313,18 @@ func loadProductDetail(ctx context.Context, pool *pgxpool.Pool, id int64) (*prod
 	}
 	if d.ReviewSummary.Count > 0 {
 		d.ReviewSummary.Average = float64(total) / float64(d.ReviewSummary.Count)
+		c := &d.ReviewSummary.Categories
+		if err := pool.QueryRow(ctx, `
+			SELECT avg(gameplay)::float8, avg(story)::float8, avg(graphics)::float8, avg(soundtrack)::float8
+			FROM review WHERE product_id = $1`, id).Scan(&c.Gameplay, &c.Story, &c.Graphics, &c.Soundtrack); err != nil {
+			return nil, err
+		}
 	}
 
 	// Reviews, most helpful first
 	rows, err = pool.Query(ctx, `
-		SELECT r.id, u.name, u.avatar, r.text, r.language, r.rating,
+		SELECT r.id, r.nickname, u.avatar, r.text, r.language, r.rating,
+		       r.gameplay, r.story, r.graphics, r.soundtrack,
 		       coalesce((SELECT sum(v.value) FROM review_vote v WHERE v.review_id = r.id), 0)::int AS score,
 		       r.created_at
 		FROM review r JOIN users u ON u.id = r.user_id
@@ -302,7 +336,9 @@ func loadProductDetail(ctx context.Context, pool *pgxpool.Pool, id int64) (*prod
 	}
 	for rows.Next() {
 		var rv review
-		if err := rows.Scan(&rv.ID, &rv.User, &rv.Avatar, &rv.Text, &rv.Language, &rv.Rating, &rv.Score, &rv.CreatedAt); err != nil {
+		if err := rows.Scan(&rv.ID, &rv.User, &rv.Avatar, &rv.Text, &rv.Language, &rv.Rating,
+			&rv.Details.Gameplay, &rv.Details.Story, &rv.Details.Graphics, &rv.Details.Soundtrack,
+			&rv.Score, &rv.CreatedAt); err != nil {
 			rows.Close()
 			return nil, err
 		}

@@ -106,9 +106,14 @@ CREATE TABLE review (
   id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   product_id bigint NOT NULL REFERENCES product(id) ON DELETE CASCADE,
   user_id    bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  nickname   text NOT NULL,                    -- name shown on the review
   text       text,
   language   text,
-  rating     smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  rating     smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),      -- overall
+  gameplay   smallint NOT NULL CHECK (gameplay BETWEEN 1 AND 5),
+  story      smallint NOT NULL CHECK (story BETWEEN 1 AND 5),
+  graphics   smallint NOT NULL CHECK (graphics BETWEEN 1 AND 5),
+  soundtrack smallint NOT NULL CHECK (soundtrack BETWEEN 1 AND 5),
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (product_id, user_id)
 );

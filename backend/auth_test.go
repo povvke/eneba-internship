@@ -91,3 +91,24 @@ func TestServiceFee(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewInputValidate(t *testing.T) {
+	ok := func() reviewInput {
+		return reviewInput{5, 4, 3, 5, 4, "  Gamer   One ", "en", strings.Repeat("a", 150)}
+	}
+	in := ok()
+	if f, m := in.validate(); f != "" || in.Nickname != "Gamer One" {
+		t.Fatalf("valid input rejected: %s %s (%q)", f, m, in.Nickname)
+	}
+	for name, mut := range map[string]func(*reviewInput){
+		"overall": func(r *reviewInput) { r.Overall = 0 }, "story": func(r *reviewInput) { r.Story = 6 },
+		"nickname": func(r *reviewInput) { r.Nickname = "x" }, "language": func(r *reviewInput) { r.Language = "xx" },
+		"text": func(r *reviewInput) { r.Text = strings.Repeat("a", 149) },
+	} {
+		in := ok()
+		mut(&in)
+		if f, _ := in.validate(); f != name {
+			t.Errorf("%s: got field %q", name, f)
+		}
+	}
+}

@@ -973,20 +973,25 @@ img {
   animation: hero-pulse 1.2s ease-in-out infinite alternate;
 }
 .card {
+  /* height of the hidden "Add to cart / View offers" area: 15px top padding,
+     two 35px buttons, 10px gap, 12px bottom padding */
+  --card-actions-h: 107px;
   position: relative;
   display: flex;
   flex-direction: column;
   background: var(--c-bg-deepest);
   border: 1px solid var(--c-card-border);
-  /* border-radius: var(--radius); */
-  overflow: hidden;
-  transition:
-    transform 150ms ease-in-out,
-    box-shadow 150ms ease-in-out;
+  overflow: hidden; /* clips the actions until the panel slides up */
 }
-.card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow);
+/* Whole-card link underneath the controls */
+.card__link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.card__link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
 }
 .card__media {
   position: relative;
@@ -1009,11 +1014,66 @@ img {
   height: 100%;
   object-fit: cover;
 }
+.card__img,
+.card__art {
+  transition: opacity 150ms ease-in-out;
+}
+/* Hover: the image fades over the dark card background (darkens) */
+.card:hover .card__img,
+.card:hover .card__art,
+.card__link:focus-visible ~ .card__media .card__img {
+  opacity: 0.8;
+}
+/* Info panel over the image's bottom edge. It doesn't catch clicks (they go
+   to the card link below) except on its buttons and the price tooltip. */
+.card__panel {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin-top: -22px; /* the platform strip overlays the image */
+  margin-bottom: calc(-1 * var(--card-actions-h));
+  pointer-events: none;
+  transition: transform 300ms ease-in-out;
+}
+.card__panel .tooltip-trigger,
+.card__actions > * {
+  pointer-events: auto;
+}
+.card__strip {
+  position: relative;
+}
+.card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: var(--card-actions-h);
+  padding: 15px 12px 12px;
+  background: var(--c-bg-deepest);
+}
+.card__actions .cart-btn {
+  min-height: 35px;
+}
+.card__added {
+  background: var(--c-green);
+}
+@media (hover: hover) {
+  .card:hover .card__panel,
+  .card:focus-within .card__panel {
+    transform: translateY(calc(-1 * var(--card-actions-h)));
+  }
+}
+/* Touch screens can't hover: no hidden actions, the card is just a link */
+@media (hover: none) {
+  .card__panel {
+    margin-bottom: 0;
+  }
+  .card__actions {
+    display: none;
+  }
+}
 .card__platform {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1030,7 +1090,7 @@ img {
   /* Green badge sitting just above the 22px platform strip */
   position: absolute;
   left: 0;
-  bottom: calc(22px + 8px);
+  bottom: calc(100% + 8px);
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1054,7 +1114,7 @@ img {
   position: absolute;
   top: 0;
   right: 10px;
-  z-index: 2;
+  z-index: 3;
   display: block;
   width: 48px;
   padding: 0;
@@ -1109,6 +1169,7 @@ img {
   gap: 3px;
   padding: 12px 12px 15px;
   flex: 1;
+  background: var(--c-bg-deepest);
 }
 .card__title {
   font-weight: 800;
@@ -1882,7 +1943,7 @@ img {
 }
 .pdp-buybox__price > span:first-child {
   font-weight: 800;
-  font-size: calc(1.84rem + 0.8vw);
+  font-size: 2.8rem;
   line-height: 1;
 }
 .pdp-buybox__note {
@@ -1927,13 +1988,11 @@ img {
   font-size: 1.2rem;
 }
 .pdp-safe__title {
-  margin-bottom: 15px;
+  margin-bottom: 5px;
   font-weight: 800;
-  font-size: 1.4rem;
+  font-size: 1.2rem;
 }
-.pdp-safe__title span {
-  color: var(--c-green);
-}
+
 .pdp-safe__section {
   margin-bottom: 15px;
   padding-bottom: 10px;
@@ -1941,7 +2000,10 @@ img {
 }
 .pdp-safe__label {
   margin-bottom: 8px;
-  color: var(--c-text-muted);
+  color: rgba(255, 255, 255, 0.7);
+  line-height: 1.5;
+  font-weight: 400;
+  font-size: 1.2rem;
 }
 .pdp-safe__pay {
   display: flex;
@@ -2062,6 +2124,11 @@ img {
   align-items: center;
   gap: 3px 6px;
 }
+
+.pdp-buybox .pdp-cashback__value {
+  font-size: 1.4rem;
+}
+
 .pdp-cashback__value {
   display: inline-flex;
   align-items: center;
@@ -2069,6 +2136,15 @@ img {
   font-weight: 800;
   font-size: 1.2rem;
   line-height: 2rem;
+  color: var(--c-text-muted);
+}
+
+.pdp-offer__prices .pdp-cashback {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.pdp-cashback__value--best {
   color: var(--c-lime);
 }
 .pdp-best-pill {
@@ -2134,6 +2210,11 @@ img {
   gap: 15px;
   padding: 20px;
   background: rgba(0, 0, 0, 0.3);
+  transition: background-color 200ms ease-in-out;
+}
+.pdp-offer:hover,
+.pdp-offer:focus-within {
+  background-color: #351183;
 }
 .pdp-offer__seller {
   display: grid;
@@ -2207,40 +2288,27 @@ img {
 }
 
 /* Reviews */
-.pdp-reviews__summary {
+/* Category averages + "Review now" (reference bar above the list) */
+.pdp-reviews__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 20px 40px;
+  gap: 10px 20px;
   margin-bottom: 2px;
-  padding: 20px;
+  padding: 20px 20px 15px;
   background: var(--c-bg-dark);
   font-size: 1.4rem;
-  color: var(--c-text-soft);
+  color: #dcd8e6;
 }
-.pdp-reviews__avg {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.pdp-reviews__avg strong {
-  font-weight: 800;
-  font-size: 2.4rem;
-  color: #fff;
-}
-.pdp-reviews__dist {
-  display: grid;
-  gap: 4px;
-  margin-right: auto;
-}
-.pdp-reviews__dist li {
+.pdp-reviews__cat {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 1.2rem;
+  gap: 8px;
 }
 .pdp-reviews__cta {
+  width: auto;
   min-width: 140px;
+  margin: 5px 0 5px auto;
 }
 .pdp-reviews__empty {
   padding: 15px 20px;
@@ -2256,52 +2324,86 @@ img {
   color: var(--c-text-soft);
 }
 .pdp-review__head {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
   margin-bottom: 10px;
 }
-.pdp-review__avatar {
+.pdp-review__head > .pdp-stars,
+.pdp-review__lang,
+.pdp-review__name {
+  margin-right: 10px;
+}
+/* Language of the review: code in a small round badge (where the reference shows a flag) */
+.pdp-review__lang {
   display: inline-grid;
   place-items: center;
   width: 20px;
   height: 20px;
   border-radius: 50%;
   background: var(--c-bg-raised);
-  font-weight: 800;
-  font-size: 1rem;
   color: #fff;
+  font-weight: 800;
+  font-size: 0.8rem;
 }
 .pdp-review__name {
   color: #fff;
   font-weight: 800;
 }
 .pdp-review__date {
+  flex: 1;
   font-size: 1.2rem;
   color: var(--c-text-muted);
 }
 .pdp-review__votes {
   display: flex;
   align-items: center;
-  margin-left: auto;
+  font-size: 1.2rem;
 }
 .pdp-review__vote {
+  display: flex;
   padding: 5px;
   color: #fff;
   opacity: 0.5;
-  transition:
-    opacity 150ms ease-in-out,
-    color 150ms ease-in-out;
+  transition: all 150ms ease-in-out;
+}
+/* thumbs sit slightly offset, like the reference */
+.pdp-review__vote:first-child {
+  margin: 0 5px 0 15px;
+  padding-bottom: 7px;
+}
+.pdp-review__vote:nth-child(2) {
+  margin-right: 10px;
+  padding-top: 7px;
 }
 .pdp-review__vote:hover,
 .pdp-review__vote:focus-visible {
   opacity: 1;
   color: var(--c-yellow);
 }
-.pdp-review__score {
-  margin-left: 5px;
+/* The user's own vote */
+.pdp-review__vote--up,
+.pdp-review__vote--up:hover {
+  opacity: 1;
   color: var(--c-green);
+}
+.pdp-review__vote--down,
+.pdp-review__vote--down:hover {
+  opacity: 1;
+  color: var(--c-pink);
+}
+/* Own review (or a vote in flight): can't vote */
+.pdp-review__vote:disabled {
+  cursor: not-allowed;
+}
+.pdp-review__vote:disabled:not(.pdp-review__vote--up, .pdp-review__vote--down) {
+  opacity: 0.25;
+  color: #fff;
+}
+.pdp-review__score {
+  color: var(--c-green);
+  font-size: 1.4rem;
   white-space: nowrap;
 }
 .pdp-review__score--neg {
@@ -2310,6 +2412,21 @@ img {
 .pdp-review__text {
   white-space: pre-wrap;
   line-height: 1.5;
+}
+@media (max-width: 600px) {
+  /* stars get their own line; votes move to the top right */
+  .pdp-review__head > .pdp-stars {
+    /* own line without stretching the 100px-wide stars */
+    margin: 0 calc(100% - 100px) 10px 0;
+  }
+  .pdp-review__votes {
+    position: absolute;
+    top: -6px;
+    right: 0;
+  }
+  .pdp-reviews__cta {
+    margin-left: 0;
+  }
 }
 
 /* Stars */
@@ -5039,5 +5156,286 @@ a.co-step__link:hover .co-step__label {
   }
   .cart-item-lg__row {
     flex-wrap: wrap;
+  }
+}
+
+/* ---------- Product page offer row buttons (reference hover reveal) ---------- */
+.offer-actions {
+  display: flex;
+  align-items: center;
+}
+/* Zero-width column that grows to fit "Add to cart" on hover, so the button
+   slides in from the right while "Buy now" stays put. */
+.offer-actions__reveal {
+  display: grid;
+  grid-template-columns: 0fr;
+  overflow: hidden;
+  transition: grid-template-columns 300ms ease-in-out;
+}
+.offer-actions__inner {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+  transition: padding 300ms ease-in-out;
+}
+.offer-actions__cart {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 52px;
+  min-height: 35px;
+  padding: 0 10px;
+  border: 1px solid #fff;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.5rem;
+  transition:
+    background-color 150ms ease-in-out,
+    border-color 150ms ease-in-out;
+}
+.offer-actions__cart:hover,
+.offer-actions__cart:focus-visible {
+  background-color: rgba(0, 0, 0, 0.3);
+  border-color: var(--c-yellow);
+}
+.offer-actions__cart--added {
+  border-color: var(--c-lime);
+  color: var(--c-lime);
+}
+/* Buy now: white outline at rest, yellow while the row is hovered */
+.offer-actions__buy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 35px;
+  padding: 0 10px;
+  border: 1px solid #fff;
+  background-color: transparent;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1.5rem;
+  white-space: nowrap;
+  transition:
+    background-color 200ms ease-in-out,
+    border 200ms ease-in-out,
+    color 200ms ease-in-out;
+}
+.pdp-offer:hover .offer-actions__reveal,
+.pdp-offer:focus-within .offer-actions__reveal {
+  grid-template-columns: 1fr;
+}
+.pdp-offer:hover .offer-actions__inner,
+.pdp-offer:focus-within .offer-actions__inner {
+  padding-inline-end: 15px;
+}
+.pdp-offer:hover .offer-actions__buy,
+.pdp-offer:focus-within .offer-actions__buy {
+  border-color: transparent;
+  background-color: var(--c-yellow);
+  color: #000;
+}
+.pdp-offer .offer-actions__buy:hover,
+.pdp-offer .offer-actions__buy:focus-visible {
+  background-color: var(--c-orange);
+}
+/* Touch screens can't hover: show both buttons, Buy now in yellow */
+@media (hover: none) {
+  .offer-actions__reveal {
+    grid-template-columns: 1fr;
+  }
+  .offer-actions__inner {
+    padding-inline-end: 15px;
+  }
+  .offer-actions__buy {
+    border-color: transparent;
+    background-color: var(--c-yellow);
+    color: #000;
+  }
+}
+
+/* ---------- Write a review (/product/:id/review) ---------- */
+.review-page {
+  padding-top: 25px;
+  padding-bottom: 60px;
+}
+.review-page__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 30px;
+  align-items: start;
+}
+.review-form {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.review-form h2 {
+  grid-column: 1 / -1;
+  margin: 0 0 15px;
+  font-weight: 800;
+  font-size: 1.8rem;
+}
+.review-form__ratings,
+.review-form__text {
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.3);
+}
+/* label | stars rows */
+.review-form__ratings {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 12px 15px;
+}
+.rate-input__label {
+  font-weight: 600;
+  font-size: 1.4rem;
+}
+.rate-input {
+  display: flex;
+  justify-content: flex-end;
+}
+.rate-input__star {
+  position: relative;
+  display: flex;
+  padding: 1px;
+  cursor: pointer;
+}
+.rate-input__star input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.rate-input__star input:focus-visible + svg {
+  outline: 1px solid #fff;
+  outline-offset: 1px;
+}
+.rate-input__on {
+  fill: var(--c-yellow);
+}
+.rate-input__off {
+  fill: rgba(255, 255, 255, 0.2);
+  transition: fill 100ms ease-in-out;
+}
+.rate-input--invalid .rate-input__off {
+  fill: rgba(231, 106, 140, 0.45);
+}
+.review-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.review-form__field--wide,
+.review-form__error--wide {
+  grid-column: 1 / -1;
+}
+.review-form__field label {
+  color: #dcd8e6;
+  font-weight: 600;
+  font-size: 1.2rem;
+}
+.review-form__field label span {
+  margin-left: 2px;
+  color: var(--c-pink);
+}
+.review-form__input,
+.review-form__textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  background: var(--c-bg-deepest);
+  color: #fff;
+  font: inherit;
+  font-size: 1.4rem;
+  outline: none;
+  transition: border-color 150ms ease-in-out;
+}
+.review-form__input:focus,
+.review-form__textarea:focus {
+  border-color: var(--c-yellow);
+}
+.review-form__input--invalid {
+  border-color: var(--c-pink);
+}
+.review-form__select {
+  appearance: auto;
+  cursor: pointer;
+}
+.review-form__text p {
+  margin: 0 0 12px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 1.4rem;
+  line-height: 1.5;
+}
+.review-form__textarea {
+  height: 160px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.review-form__count {
+  margin-top: 4px;
+  color: var(--c-text-muted);
+  font-size: 1.2rem;
+  text-align: right;
+}
+.review-form__count--ok {
+  color: var(--c-green);
+}
+.review-form__error {
+  margin: 0;
+  color: #ff8fab;
+  font-weight: 600;
+  font-size: 1.2rem;
+}
+.review-form__text .review-form__error {
+  margin-top: 6px;
+}
+.review-form__submit {
+  min-width: 200px;
+  min-height: 40px;
+  margin-top: 15px;
+}
+.review-page__side {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+}
+.review-page__also h2 {
+  margin: 0 0 12px;
+  font-weight: 800;
+  font-size: 1.8rem;
+}
+.review-page__also ul {
+  display: grid;
+  grid-template-columns: repeat(
+    2,
+    minmax(0, 1fr)
+  ); /* minmax: never wider than the column */
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 1100px) {
+  .review-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 860px) {
+  .review-page__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-page__side > .card {
+    display: none; /* the product is already named at the top */
+  }
+  .review-page__also ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

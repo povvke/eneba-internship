@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { centsToEuro } from '../api/product'
 import { useAuth } from '../auth/context'
-import { MAX_QUANTITY, cartTotals, lineCashbackCents, useCart, type CartLine } from '../cart/cart'
+import { MAX_QUANTITY, cartTotals, useCart, type CartLine } from '../cart/cart'
 import { SellerAvatar } from './product/OfferRow'
 import InfoTooltip from './InfoTooltip'
 
@@ -63,7 +63,6 @@ export function QuantityStepper({ line, max = MAX_QUANTITY }: { line: CartLine; 
 /** One cart item in the header dropdown. */
 function CartLineItem({ line }: { line: CartLine }) {
   const { remove } = useCart()
-  const cashback = lineCashbackCents(line)
   const href = `/product/${line.productId}`
   return (
     <li className="cart-line">
@@ -92,11 +91,7 @@ function CartLineItem({ line }: { line: CartLine }) {
           <QuantityStepper line={line} />
           <strong className="cart-line__price">{centsToEuro(line.priceCents * line.quantity)}</strong>
         </div>
-        {cashback > 0 && (
-          <div className="cart-cashback">
-            Cashback: <span>{centsToEuro(cashback)}</span>
-          </div>
-        )}
+
       </div>
     </li>
   )
@@ -189,11 +184,7 @@ export default function CartMenu() {
                   <span>Total</span>
                   <div>
                     <div className="cart-menu__total-value">{centsToEuro(totals.total)}</div>
-                    {totals.cashback > 0 && (
-                      <div className="cart-cashback cart-cashback--bold">
-                        Cashback: <span>{centsToEuro(totals.cashback)}</span>
-                      </div>
-                    )}
+
                   </div>
                 </div>
                 <div className="cart-menu__actions">

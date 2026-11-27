@@ -15,6 +15,9 @@ export type Product = {
   art: 1 | 2 | 3 | 4 | 5 | 6
   /** Real cover image URL; when missing the card shows the gradient placeholder. */
   cover?: string | null
+  /** Cheapest offer and its seller (from the API); without them the card has no "Add to cart". */
+  offerId?: number
+  seller?: { id: number; name: string; avatar: string | null }
 }
 
 export const products: Product[] = [

@@ -1,5 +1,5 @@
 import { centsToEuro, discountPct, type Offer, type ProductDetail } from '../../api/product'
-import BuyActions from './BuyActions'
+import OfferActions from './OfferActions'
 import InfoTooltip from '../InfoTooltip'
 import { CashbackSmallIcon, VerifiedIcon } from './icons'
 
@@ -33,11 +33,11 @@ export function CashbackLine({ offer, best }: { offer: Offer; best: boolean }) {
   if (!text) return null
   return (
     <div className="pdp-cashback">
-      <span className="pdp-cashback__value">
+      <p className={`pdp-cashback__value${best ? ' pdp-cashback__value--best' : ''}`}>
         <CashbackSmallIcon />
         {text} Cashback
-      </span>
-      {best && <span className="pdp-best-pill">Best cashback</span>}
+      </p>
+      {best && <p className="pdp-best-pill">Best cashback</p>}
     </div>
   )
 }
@@ -94,7 +94,7 @@ export default function OfferRow({ product, offer, best }: Props) {
           <CashbackLine offer={offer} best={best} />
         </div>
         <div className="pdp-offer__actions">
-          <BuyActions product={product} offer={offer} />
+          <OfferActions product={product} offer={offer} />
         </div>
       </div>
     </li>

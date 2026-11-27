@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/context'
 import { useFavorite } from '../auth/useFavorite'
 import { NotFoundError, fetchProduct, fetchSimilar, type ProductDetail } from '../api/product'
@@ -167,6 +167,13 @@ export default function ProductPage() {
   const [result, setResult] = useState<State>({ status: 'loading' })
   const [similarResult, setSimilarResult] = useState<{ id: number; items: Product[] } | null>(null)
   const state: State = result.status !== 'loading' && result.id === id ? result : { status: 'loading' }
+  const { hash } = useLocation()
+  const ready = state.status === 'ready'
+
+  // Links like /product/1#reviews (e.g. after writing a review): jump there once loaded.
+  useEffect(() => {
+    if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }, [ready, hash, id])
   const similar = similarResult?.id === id ? similarResult.items : []
 
   useEffect(() => {

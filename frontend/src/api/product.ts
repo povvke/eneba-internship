@@ -26,10 +26,14 @@ export type Review = {
   avatar: string | null
   text: string | null
   language: string | null
-  rating: number
+  rating: number // overall
+  details: ReviewDetails
   score: number
   createdAt: string
 }
+
+/** Per-category ratings (1-5), next to the overall one */
+export type ReviewDetails = { gameplay: number; story: number; graphics: number; soundtrack: number }
 
 export type ReqRow = { label: string; value: string }
 
@@ -57,7 +61,12 @@ export type ProductDetail = {
   }
   offers: Offer[] // cheapest first
   bestCashbackOfferId: number | null
-  reviewSummary: { count: number; average: number; distribution: number[] } // [1★ … 5★]
+  reviewSummary: {
+    count: number
+    average: number
+    distribution: number[] // [1★ … 5★]
+    categories: ReviewDetails // averages
+  }
   reviews: Review[] // most helpful first
 }
 

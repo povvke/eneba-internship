@@ -27,14 +27,14 @@ export default function BuyBox({ product }: { product: ProductDetail }) {
                 Price is not final <PriceInfoNote />
               </span>
             </div>
-            <CashbackLine offer={featured} best={featured.id === product.bestCashbackOfferId} />
+            <CashbackLine offer={featured} best={true} />
             <div className="pdp-buybox__actions">
-              <BuyActions product={product} offer={featured} large />
+              <BuyActions product={product} offer={featured} />
             </div>
             {fromCents != null && (
               <div className="pdp-buybox__more">
                 <a href="#offers">
-                  +{others.length} offers from <strong>{centsToEuro(fromCents)}</strong>
+                  +{others.length} offers from {centsToEuro(fromCents)}
                 </a>
               </div>
             )}
@@ -46,10 +46,10 @@ export default function BuyBox({ product }: { product: ProductDetail }) {
 
       <div className="pdp-safe">
         <div className="pdp-safe__title">
-          Safe Checkout <span>Guaranteed</span>
+          Safe Checkout Guaranteed
         </div>
         <section className="pdp-safe__section">
-          <div className="pdp-safe__label">Trusted payment methods</div>
+          <div className="pdp-safe__label">Trusted Payment Methods</div>
           <ul className="pdp-safe__pay">
             {paymentMethods.map(([name, svg]) => (
               <li key={name} title={name} aria-label={name}>
@@ -59,7 +59,7 @@ export default function BuyBox({ product }: { product: ProductDetail }) {
           </ul>
         </section>
         <section className="pdp-safe__section">
-          <div className="pdp-safe__label">Data encryption &amp; protection</div>
+          <div className="pdp-safe__label">Data Encryption &amp; Protection</div>
           <div className="pdp-safe__line">
             <LockIcon /> Encrypted, secure checkout
           </div>

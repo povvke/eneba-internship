@@ -11,6 +11,7 @@ import OrderDetailPage from './pages/OrderDetailPage'
 import OrdersPage from './pages/OrdersPage'
 import PaymentPage from './pages/PaymentPage'
 import ProductPage from './pages/ProductPage'
+import ReviewPage from './pages/ReviewPage'
 import StorePage from './pages/StorePage'
 
 function ShopLayout() {
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/orders/:id" element={<OrderDetailPage />} />
           <Route path="/product/:id" element={<ProductPage />} />
+          <Route path="/product/:id/review" element={<ReviewPage />} />
         </Route>
         {/* Cart and checkout have their own minimal headers (no search or nav) */}
         <Route path="/checkout" element={<CartPage />} />
