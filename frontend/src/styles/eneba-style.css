@@ -2908,9 +2908,108 @@ img {
 .store-results__count strong {
   font-weight: 800;
 }
-.store-results__clear {
-  margin-left: 14px;
-  font-size: 1.3rem;
+
+/* Active filter chips: each expands into a panel to adjust or clear that filter */
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.filter-chip {
+  position: relative;
+}
+.filter-chip__button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: #2c0e6c;
+  font-weight: 600;
+  font-size: 1.4rem;
+  white-space: nowrap;
+  transition: background 150ms ease-in-out;
+}
+.filter-chip__button:hover,
+.filter-chip__button--open {
+  background: #3c1395;
+}
+.filter-chip__button > span {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.filter-chip__panel {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 8px);
+  z-index: 6;
+  width: 300px;
+  max-width: calc(100vw - 2 * var(--gutter));
+  background: var(--c-bg-raised);
+  box-shadow: var(--shadow);
+}
+.filter-chip__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 20px;
+  font-weight: 800;
+  font-size: 1.6rem;
+}
+.filter-chip__close {
+  display: flex;
+  padding: 4px;
+  color: var(--c-text-muted);
+}
+.filter-chip__close:hover {
+  color: #fff;
+}
+.filter-chip__body {
+  max-height: 320px;
+  overflow-y: auto;
+  padding-bottom: 10px;
+}
+.filter-chip__body > .sf-find--main {
+  margin-bottom: 10px;
+}
+.filter-chip__foot {
+  display: flex;
+  gap: 10px;
+  padding: 5px 20px;
+  border-top: 2px solid var(--c-bg);
+}
+.filter-chip__clear {
+  flex: 1;
+  min-height: 40px;
+  font-size: 1.4rem;
+  color: var(--c-yellow);
+}
+
+.filter-chip__clear:hover {
+  border-color: #fff;
+}
+.filter-chip__done {
+  background: var(--c-yellow);
+  color: var(--c-bg-deepest);
+}
+.filter-chip__done:hover {
+  background: var(--c-yellow-hover);
+}
+.filter-chips__clear {
+  font-size: 1.4rem;
+}
+@media (max-width: 600px) {
+  /* Panels open from the chip's left edge; keep them on screen for chips further right */
+  .filter-chip {
+    position: static;
+  }
+  .filter-chips {
+    position: relative;
+  }
 }
 .sort {
   position: relative;

@@ -5,6 +5,7 @@ import { RELEVANCE, SORT_OPTIONS, fetchStore, type FacetOption, type StoreRespon
 import { useAuth } from '../auth/context'
 import { useWishlist } from '../auth/wishlist'
 import ProductCard from '../components/ProductCard'
+import FilterChip from '../components/store/FilterChip'
 import FilterGroup, { Group } from '../components/store/FilterGroup'
 import Pagination from '../components/store/Pagination'
 import SortMenu from '../components/store/SortMenu'
@@ -114,6 +115,59 @@ export default function StorePage({ variant = 'store' }: { variant?: 'store' | '
   const order = data?.order ?? params.get('order') ?? (searching ? 'relevance' : 'most_popular')
   const anyFilter = FILTER_KEYS.some((k) => params.has(k))
   const page = data?.page ?? 1
+  const clearAll = () => update((p) => FILTER_KEYS.forEach((k) => p.delete(k)))
+  const clearKey = (...keys: string[]) => update((p) => keys.forEach((k) => p.delete(k)))
+
+  // Checkbox facets: listed in the sidebar, and as chips once something is ticked.
+  const facetGroups = data
+    ? [
+      { title: 'Product type', key: 'category', options: data.facets.categories, keyOf: byId, searchable: true },
+      { title: 'Operating system', key: 'os', options: data.facets.systems, keyOf: byId, searchable: false },
+      { title: 'Platforms', key: 'platform', options: data.facets.platforms, keyOf: byId, searchable: true },
+      { title: 'Genres', key: 'genre', options: data.facets.genres, keyOf: byId, searchable: true },
+      { title: 'Regions', key: 'region', options: data.facets.regions, keyOf: byName, searchable: true },
+    ]
+    : []
+  const urlSearch = (params.get('search') ?? '').trim()
+  const urlMin = params.get('price_min') ?? ''
+  const urlMax = params.get('price_max') ?? ''
+  const priceDetail = urlMin && urlMax ? `€${urlMin} – €${urlMax}` : urlMin ? `from €${urlMin}` : `up to €${urlMax}`
+
+  const searchInput = (
+    <div className="sf-find sf-find--main">
+      <input
+        className="sf-input"
+        type="search"
+        placeholder="Product name"
+        aria-label="Search products by name"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+        <circle cx="10.5" cy="10.5" r="7" />
+        <path d="m16 16 5 5" strokeLinecap="round" />
+      </svg>
+    </div>
+  )
+  const priceInputs = (
+    <div className="sf-range">
+      <input
+        className="sf-input"
+        inputMode="decimal"
+        aria-label="Price range - Minimum value"
+        value={priceMin}
+        onChange={(e) => setPriceMin(e.target.value.replace(/[^\d.,]/g, ''))}
+      />
+      <strong>-</strong>
+      <input
+        className="sf-input"
+        inputMode="decimal"
+        aria-label="Price range - Maximum value"
+        value={priceMax}
+        onChange={(e) => setPriceMax(e.target.value.replace(/[^\d.,]/g, ''))}
+      />
+    </div>
+  )
 
   if (isWishlist && !auth.loading && !auth.user) {
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
@@ -142,63 +196,63 @@ export default function StorePage({ variant = 'store' }: { variant?: 'store' | '
 
       <div className="store-layout">
         <aside className="store-filters" aria-label="Filters">
-          <Group title="Search">
-            <div className="sf-find sf-find--main">
-              <input
-                className="sf-input"
-                type="search"
-                placeholder="Product name"
-                aria-label="Search products by name"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-                <circle cx="10.5" cy="10.5" r="7" />
-                <path d="m16 16 5 5" strokeLinecap="round" />
-              </svg>
-            </div>
-          </Group>
-
-          <Group title="Price range (EUR)">
-            <div className="sf-range">
-              <input
-                className="sf-input"
-                inputMode="decimal"
-                aria-label="Price range - Minimum value"
-                value={priceMin}
-                onChange={(e) => setPriceMin(e.target.value.replace(/[^\d.,]/g, ''))}
-              />
-              <strong>-</strong>
-              <input
-                className="sf-input"
-                inputMode="decimal"
-                aria-label="Price range - Maximum value"
-                value={priceMax}
-                onChange={(e) => setPriceMax(e.target.value.replace(/[^\d.,]/g, ''))}
-              />
-            </div>
-          </Group>
-
-          {data && (
-            <>
-              <FilterGroup title="Product type" name="category" options={data.facets.categories} selected={list('category')} keyOf={byId} onToggle={(v) => toggle('category', v)} searchable />
-              <FilterGroup title="Operating system" name="os" options={data.facets.systems} selected={list('os')} keyOf={byId} onToggle={(v) => toggle('os', v)} />
-              <FilterGroup title="Platforms" name="platform" options={data.facets.platforms} selected={list('platform')} keyOf={byId} onToggle={(v) => toggle('platform', v)} searchable />
-              <FilterGroup title="Genres" name="genre" options={data.facets.genres} selected={list('genre')} keyOf={byId} onToggle={(v) => toggle('genre', v)} searchable />
-              <FilterGroup title="Regions" name="region" options={data.facets.regions} selected={list('region')} keyOf={byName} onToggle={(v) => toggle('region', v)} searchable />
-            </>
-          )}
+          <Group title="Search">{searchInput}</Group>
+          <Group title="Price range (EUR)">{priceInputs}</Group>
+          {facetGroups.map((g) => (
+            <FilterGroup
+              key={g.key}
+              title={g.title}
+              name={g.key}
+              options={g.options}
+              selected={list(g.key)}
+              keyOf={g.keyOf}
+              onToggle={(v) => toggle(g.key, v)}
+              searchable={g.searchable}
+            />
+          ))}
         </aside>
 
         <section className="store-results" aria-busy={loading}>
+          {anyFilter && (
+            <ul className="filter-chips" aria-label="Active filters">
+              {urlSearch && (
+                <FilterChip label="Search" detail={`“${urlSearch}”`} onClear={() => clearKey('search')}>
+                  {searchInput}
+                </FilterChip>
+              )}
+              {(urlMin || urlMax) && (
+                <FilterChip label="Price" detail={priceDetail} onClear={() => clearKey('price_min', 'price_max')}>
+                  {priceInputs}
+                </FilterChip>
+              )}
+              {facetGroups.map((g) => {
+                const selected = list(g.key)
+                if (selected.length === 0) return null
+                return (
+                  <FilterChip key={g.key} label={g.title} count={selected.length} onClear={() => clearKey(g.key)}>
+                    <FilterGroup
+                      bare
+                      title={g.title}
+                      name={`chip-${g.key}`}
+                      options={g.options}
+                      selected={selected}
+                      keyOf={g.keyOf}
+                      onToggle={(v) => toggle(g.key, v)}
+                      searchable={g.searchable}
+                    />
+                  </FilterChip>
+                )
+              })}
+              <li className="filter-chips__clear">
+                <button type="button" className="pdp-link" onClick={clearAll}>
+                  Clear all
+                </button>
+              </li>
+            </ul>
+          )}
           <div className="store-results__bar">
             <span className="store-results__count">
               Results found: <strong>{data ? data.total : '…'}</strong>
-              {anyFilter && (
-                <button type="button" className="pdp-link store-results__clear" onClick={() => update((p) => FILTER_KEYS.forEach((k) => p.delete(k)))}>
-                  Clear all filters
-                </button>
-              )}
             </span>
             <SortMenu
               options={sortOptions}
@@ -206,6 +260,8 @@ export default function StorePage({ variant = 'store' }: { variant?: 'store' | '
               onChange={(v) => update((p) => (v === (searching ? 'relevance' : 'most_popular') ? p.delete('order') : p.set('order', v)))}
             />
           </div>
+
+
 
           {result?.error && result.key === fetchKey ? (
             <div className="store-empty">
@@ -222,7 +278,7 @@ export default function StorePage({ variant = 'store' }: { variant?: 'store' | '
             <div className="store-empty">
               <p>No products match your filters.</p>
               {anyFilter && (
-                <button type="button" className="btn-outline" onClick={() => update((p) => FILTER_KEYS.forEach((k) => p.delete(k)))}>
+                <button type="button" className="btn-outline" onClick={clearAll}>
                   Clear all filters
                 </button>
               )}

@@ -37,13 +37,15 @@ type Props = {
   keyOf: (o: FacetOption) => string
   onToggle: (key: string) => void
   searchable?: boolean
+  /** Render just the list (no collapsible sidebar header), e.g. inside a filter chip's panel. */
+  bare?: boolean
 }
 
 /**
  * Checkbox list with counts (from the API). Options with no matches are hidden
  * unless already ticked. Long lists get a search box and "N more".
  */
-export default function FilterGroup({ title, name, options, selected, keyOf, onToggle, searchable }: Props) {
+export default function FilterGroup({ title, name, options, selected, keyOf, onToggle, searchable, bare }: Props) {
   const [showAll, setShowAll] = useState(false)
   const [find, setFind] = useState('')
   const idBase = useId()
@@ -56,8 +58,8 @@ export default function FilterGroup({ title, name, options, selected, keyOf, onT
   const shown = showAll || needle ? matching : matching.slice(0, VISIBLE)
   const hidden = matching.length - shown.length
 
-  return (
-    <Group title={title} count={selected.length}>
+  const body = (
+    <>
       {searchable && available.length > VISIBLE && (
         <div className="sf-find">
           <input
@@ -96,6 +98,11 @@ export default function FilterGroup({ title, name, options, selected, keyOf, onT
           {showAll ? 'Show less' : `${hidden} more`} <Chevron open={showAll} />
         </button>
       )}
+    </>
+  )
+  return bare ? body : (
+    <Group title={title} count={selected.length}>
+      {body}
     </Group>
   )
 }
