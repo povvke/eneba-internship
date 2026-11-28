@@ -180,9 +180,7 @@ export default function PaymentPage() {
         ) : (
           <form className="cart-page__layout" onSubmit={(e) => void onSubmit(e)} noValidate>
             <section className="cart-page__items pay-panel" aria-labelledby="pay-title">
-              <h1 id="pay-title" className="cart-page__title">
-                Checkout
-              </h1>
+
 
               <ul className="pay-methods__list" role="radiogroup" aria-label="Payment method">
                 {METHODS.map((m) => {

@@ -46,7 +46,6 @@ export default function SortMenu({ options, value, onChange }: { options: Option
       </button>
       {open && (
         <fieldset className="sort__menu" id={listId}>
-          <legend className="sort__legend">Sort by</legend>
           {options.map((o) => (
             <label key={o.value} className="sort__option">
               <input
