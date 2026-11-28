@@ -1512,10 +1512,13 @@ img {
   line-height: 1.5;
   color: var(--c-text-muted);
 }
-.footer__link-inline {
-  font: inherit;
+.checkout-footer__legal .footer__link-inline {
   color: inherit;
   text-decoration: underline rgba(255, 255, 255, 0.4);
+}
+.footer__link-inline {
+  font: inherit;
+  color: var(--c-yellow);
 }
 .footer__link-inline:hover,
 .footer__link-inline:focus-visible {
@@ -2931,7 +2934,7 @@ img {
   z-index: 6;
   min-width: 260px;
   margin: 0;
-  padding: 10px 0;
+  padding: 0 0;
   border: none;
   background: #fff;
   box-shadow: var(--shadow);
@@ -2955,10 +2958,10 @@ img {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 20px;
-  font-weight: 600;
-  font-size: 1.4rem;
+  padding: 4px 20px;
+  font-weight: 800;
+  font-size: 13px;
+  color: black;
   cursor: pointer;
 }
 .sort__option:hover,
@@ -2970,6 +2973,7 @@ img {
   opacity: 0;
 }
 .sort__radio {
+  display: none;
   width: 18px;
   height: 18px;
   border: 2px solid var(--c-text-muted);
@@ -4175,11 +4179,46 @@ img {
 
 /* ---------- Cart page (/checkout), modelled on the reference "Your cart" ---------- */
 .cart-page {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   background: var(--c-bg);
 }
 .cart-page__main {
+  flex: 1 0 auto; /* keeps the footer at the bottom when the cart is short */
   padding: 0 0 10px; /* the step header has a 40px margin below it */
+}
+
+/* Cart page footer: payments ribbon + support note + legal line */
+.checkout-footer {
+  margin-top: 40px;
+  background-color: #1f0a4d;
+}
+.checkout-footer__body {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 30px 20px 40px;
+  text-align: center;
+}
+.checkout-footer__title {
+  margin: 0 0 8px;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+.checkout-footer__help {
+  margin: 0 0 20px;
+  color: #fff;
+  font-size: 1.4rem;
+  line-height: 1.5;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  padding-bottom: 15px;
+}
+.checkout-footer__legal {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.5;
 }
 .cart-page__layout {
   display: flex;
@@ -4187,12 +4226,13 @@ img {
   align-items: flex-start;
   max-width: 1040px;
   margin: 0 auto;
-  padding: 0 5px;
 }
 .cart-page__items {
   flex: 2 1 560px;
   min-width: 0;
   margin: 0 10px 20px;
+  margin-bottom: 50px;
+  margin-left: 0;
   padding-top: 5px;
   background: #351183;
 }
@@ -4226,6 +4266,7 @@ img {
   z-index: 1;
   flex: 1 1 280px;
   margin: 0 10px 50px;
+  margin-right: 0;
 }
 .cart-btn:disabled {
   opacity: 0.5;
@@ -4259,15 +4300,17 @@ img {
 .cart-page__suggest {
   max-width: 1040px;
   margin: 0 auto 40px;
-  padding: 0 15px;
+  background: #351183;
 }
 .cart-page__h2 {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 15px;
   font-weight: 800;
-  font-size: 2rem;
+  font-size: 1.8rem;
+  line-height: 2.2rem;
+  margin-left: 20px;
+  padding-top: 20px;
 }
 .cart-page__suggest-grid {
   display: grid;
@@ -4576,8 +4619,9 @@ a.co-step__link:hover .co-step__label {
 }
 .pay-method-row {
   margin-bottom: 1px;
-  background: rgba(0, 0, 0, 0.12);
+  background: #351183;
   transition: background-color 200ms ease-in-out;
+  margin-bottom: 10px;
 }
 .pay-method-row--selected {
   background: #592acb;
@@ -4607,7 +4651,7 @@ a.co-step__link:hover .co-step__label {
   margin-left: auto;
   width: 20px;
   height: 20px;
-  border: 2px solid rgba(255, 255, 255, 0.5);
+  border: 2px solid #dcd8e6;
   border-radius: 50%;
 }
 .pay-method-row--selected .pay-method-row__radio {
@@ -4886,7 +4930,6 @@ a.co-step__link:hover .co-step__label {
 }
 .pay-cart__terms a {
   color: var(--c-yellow);
-  font-weight: 600;
 }
 .pay-cart__terms a:hover {
   text-decoration: underline;
@@ -4978,6 +5021,12 @@ a.co-step__link:hover .co-step__label {
   font-weight: 800;
   font-size: 1.8rem;
   line-height: 2.2rem;
+}
+
+.pay-panel {
+  padding-top: 0;
+  background-color: var(--c-bg);
+  margin-right: 20px;
 }
 .pay-panel .cart-page__title {
   padding: 20px 20px 0;

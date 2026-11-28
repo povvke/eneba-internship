@@ -6,6 +6,7 @@ import { MAX_QUANTITY, SERVICE_FEE_CENTS, cartTotals, useCart, type CartLine } f
 import { useCartQuote } from '../cart/useCartQuote'
 import { QuantityStepper } from '../components/CartMenu'
 import CartItemActions from '../components/checkout/CartItemActions'
+import CheckoutFooter from '../components/checkout/CheckoutFooter'
 import CheckoutSteps from '../components/CheckoutSteps'
 import InfoTooltip from '../components/InfoTooltip'
 import { SellerAvatar } from '../components/product/OfferRow'
@@ -194,6 +195,8 @@ export default function CartPage() {
 
         {cart.lines.length > 0 && <Suggestions productId={cart.lines[0].productId} exclude={cart.lines.map((l) => l.productId)} />}
       </main>
+
+      <CheckoutFooter />
     </div>
   )
 }
