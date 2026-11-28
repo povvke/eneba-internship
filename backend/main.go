@@ -311,6 +311,14 @@ func main() {
 		writeJSON(w, http.StatusOK, genres)
 	})
 
+	// In production the same server also hosts the built frontend.
+	if dir := os.Getenv("STATIC_DIR"); dir != "" {
+		mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		})
+		mux.Handle("/", spaHandler(dir))
+	}
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8081"
